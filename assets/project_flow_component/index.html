@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+iframe{display:block;width:100%;height:100%;border:0}
+</style></head><body><iframe id="project-view" title="Flujo mensual y semanal del proyecto"></iframe>
+<script>
+const view=document.getElementById('project-view');
+let html='',height=870;
+const send=(type,args={})=>window.parent.postMessage({isStreamlitMessage:true,type,...args},'*');
+window.addEventListener('message',event=>{
+    if(event.source===view.contentWindow&&event.data?.type==='project-flow:resize'){
+        const next=Number(event.data.height);
+        if(Number.isFinite(next)&&next>=200&&next<=10000&&next!==height){
+            height=next;send('streamlit:setFrameHeight',{height});
+        }
+    }
+    if(event.source===window.parent&&event.data?.type==='streamlit:render'){
+        view.title=event.data.args.title||'Flujo mensual y semanal del proyecto';
+        if(event.data.args.html!==html){
+            let nextHtml=event.data.args.html;
+            if(html&&event.data.args.preserveState){
+                try{
+                    const state=view.contentWindow.reportState();
+                    const doc=new DOMParser().parseFromString(nextHtml,'text/html');
+                    doc.getElementById('flow-state').textContent=JSON.stringify(state).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+                    nextHtml='<!doctype html>\n'+doc.documentElement.outerHTML;
+                }catch(error){/* A new or unloaded frame has no previous selection. */}
+            }
+            html=event.data.args.html;view.srcdoc=nextHtml;
+        }
+        send('streamlit:setFrameHeight',{height});
+    }
+});
+send('streamlit:componentReady',{apiVersion:1});
+send('streamlit:setFrameHeight',{height});
+</script></body></html>

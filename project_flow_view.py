@@ -1,0 +1,85 @@
+"""Published project flow: one HTML chart and its category breakdown."""
+import json
+import re
+import math
+from uuid import uuid4
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import streamlit as st
+import streamlit.components.v1 as components
+from plotly.offline import get_plotlyjs
+from project_flow_source import load_project_flow
+from display_currency import currency_code,exchange_rate
+
+
+def project_simulation_cash(data,currency='USD',fx=980.):
+    """Simulate original weekly/category payments; contingency is not a new cost."""
+    if currency not in ('USD','CLP') or not math.isfinite(fx) or fx<=0:
+        raise ValueError('Moneda o tipo de cambio inválido.')
+    rows=data['weekly'].copy()
+    rows=rows[~rows['category'].str.strip().str.casefold().eq('contingencia')]
+    if not np.isfinite(rows['amount'].to_numpy(float)).all() or rows['amount'].lt(0).any():
+        raise ValueError('Los pagos de la simulación deben ser finitos y no negativos.')
+    rows=rows[rows['amount'].gt(0)].copy()
+    dates=pd.to_datetime(rows['date'],errors='raise')
+    result=pd.DataFrame({'ID actividad':rows['category']+' · '+dates.dt.strftime('%Y-%m-%d'),
+        'Capas del Archivo':rows['category'],'Concepto / cuota':rows['category'],
+        '_month':dates.dt.to_period('M').dt.to_timestamp(),
+        'Pendiente validado CLP':np.nan,'Referencia por validar CLP':rows['amount']*(fx if currency=='CLP' else 1.),
+        'Saldo pendiente CLP':np.nan})
+    result.attrs.update(currency=currency,fx=fx,source=data.get('url',''))
+    return result.reset_index(drop=True)
+
+
+def flow_payload(data):
+    def records(frame):
+        result=frame.copy();result['date']=result['date'].dt.strftime('%Y-%m-%d')
+        return result.to_dict('records')
+    return dict(weekly=records(data['weekly']),monthly=records(data['monthly']),totals=data['totals'],
+        base=data['base'],total=data['total'],fetched=data.get('fetched',''),url=data.get('url',''),issues=data['issues'],
+        activities=data.get('activities',[]),detailIssues=data.get('detail_issues',[]))
+
+
+@st.cache_resource
+def plotly_library():return get_plotlyjs().replace('</script','<\\/script')
+
+
+def build_flow_html(payload):
+    raw=json.dumps(payload,ensure_ascii=False,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
+    template=Path(__file__).with_name('assets').joinpath('project_flow.html').read_text()
+    return re.sub(r'__(FLOW_DATA|PLOTLY_LIBRARY)__',lambda m:raw if m[1]=='FLOW_DATA' else plotly_library(),template)
+
+
+@st.cache_resource
+def flow_component():
+    return components.declare_component('published_project_flow',path=str(Path(__file__).with_name('assets')/'project_flow_component'))
+
+
+def render_project_flow(refresh_nonce=0):
+    try:
+        with st.spinner('Leyendo Flujo semanal del nuevo enlace…'):data=load_project_flow(refresh_nonce)
+    except Exception as exc:st.error('No se pudo cargar la hoja Flujo semanal: '+str(exc));return
+    if data['issues']:st.warning('Revisar conciliación de la publicación: '+' · '.join(data['issues']))
+    channel=st.session_state.setdefault('project_full_report_channel',uuid4().hex)
+    flow_slot=st.container()
+    from project_risk_view import render_project_simulations
+    try:cash=project_simulation_cash(data,currency_code(),exchange_rate())
+    except ValueError as exc:st.info('No se pudieron preparar las simulaciones: '+str(exc));return
+    with st.expander('Simulaciones de inversión · Monte Carlo y sensibilidad',expanded=False):
+        analyses=render_project_simulations(cash)
+    risk_data=analyses['monte']
+    payload=flow_payload(data);payload['reportChannel']=channel
+    if risk_data:
+        result=risk_data['result']
+        payload['simulation']={k:result[k] for k in ['proposed','base','reserve','confidence','samples','seed']}
+        payload['simulation'].update(currency=risk_data['currency'],preset=risk_data['preset'])
+    with flow_slot:
+        html=build_flow_html(payload)
+        flow_component()(html=html,preserveState=True,key='published_project_flow_html',default=None)
+    from project_purchases_view import render_project_purchases
+    purchases_html=render_project_purchases(data,report_channel=channel)
+    from project_parameters_view import render_project_parameters
+    parameters_html=render_project_parameters(data)
+    from project_complete_report import render_complete_download
+    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html)

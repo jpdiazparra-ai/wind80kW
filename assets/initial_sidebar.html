@@ -1,0 +1,34 @@
+<script>
+(() => {
+    const root = window.parent;
+    const doc = root.document;
+    // A browser reload starts closed even if Streamlit remembers an open panel.
+    // Widget reruns keep the user's subsequent open/closed choice.
+    if (root.__capitalSidebarInitialized) return;
+    root.__capitalSidebarInitialized = true;
+    let clicked = false;
+    const finish = () => {
+        doc.documentElement.dataset.capitalSidebarReady = 'true';
+        observer.disconnect();
+    };
+    const initialize = () => {
+        const sidebar = doc.querySelector('[data-testid="stSidebar"]');
+        if (!sidebar) return;
+        if (sidebar.getAttribute('aria-expanded') === 'false') {
+            finish();
+            return;
+        }
+        const close = [...sidebar.querySelectorAll('button')].find(button =>
+            button.textContent.includes('keyboard_double_arrow_left'));
+        if (close && !clicked) {
+            clicked = true;
+            close.click();
+        }
+    };
+    const observer = new root.MutationObserver(initialize);
+    observer.observe(doc.body, {childList: true, subtree: true, attributes: true,
+        attributeFilter: ['aria-expanded']});
+    initialize();
+    root.setTimeout(finish, 10000);
+})();
+</script>

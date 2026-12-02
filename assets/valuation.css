@@ -1,0 +1,75 @@
+/* Executive financial report: compact hierarchy, restrained ink, readable figures. */
+.st-key-option4_valuation{--valuation-ink:#203E58;--valuation-muted:#627588;}
+.st-key-option4_valuation .valuation-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 22px;border:1px solid #DCE5ED;border-left:4px solid #315E7D;border-radius:8px;background:#F8FAFC;margin:4px 0 8px;}
+.st-key-option4_valuation .valuation-hero span{font-size:10px;font-weight:700;letter-spacing:1.6px;color:#54758E;}
+.st-key-option4_valuation .valuation-hero h2{font-size:25px;line-height:1.25;letter-spacing:-.6px;color:#203E58;margin:6px 0;padding:0;}
+.st-key-option4_valuation .valuation-hero p{font-size:13px;line-height:1.55;color:#627588;margin:5px 0 0;}
+.st-key-option4_valuation .valuation-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:340px;}
+.st-key-option4_valuation .valuation-badges b{padding:6px 9px;border:1px solid #D9E3EC;border-radius:5px;background:white;color:#315E7D;font-size:11px;white-space:nowrap;}
+.st-key-option4_valuation .valuation-badges b:last-child{border-color:#E5D7BA;color:#896E36;background:#FCFAF5;}
+.st-key-option4_valuation .valuation-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid #DCE5ED;border-radius:8px;overflow:hidden;background:#FFF;margin:10px 0 16px;}
+.st-key-option4_valuation .valuation-kpis article{padding:13px 17px;border-right:1px solid #E2E9F0;min-width:0;}
+.st-key-option4_valuation .valuation-kpis article:last-child{border-right:0;}
+.st-key-option4_valuation .valuation-kpis article:first-child{background:#F0F5F9;}
+.st-key-option4_valuation .valuation-kpis span{display:block;font-size:11px;line-height:1.4;font-weight:650;color:#627588;min-height:16px;}
+.st-key-option4_valuation .valuation-kpis strong{display:block;font-size:clamp(18px,1.5vw,24px);font-weight:700;letter-spacing:-.5px;line-height:1.25;margin:7px 0 5px;color:#203E58;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.st-key-option4_valuation .valuation-kpis small{display:block;font-size:10.5px;line-height:1.45;color:#627588;}
+.st-key-option4_valuation .valuation-kpis.secondary{margin-top:6px;border:0;border-bottom:1px solid #DCE5ED;border-radius:0;background:#FAFBFC;}
+.st-key-option4_valuation .valuation-kpis.secondary article{padding:10px 16px;}
+.st-key-option4_valuation .valuation-kpis.secondary article:first-child{background:transparent;}
+.st-key-option4_valuation .valuation-kpis.secondary strong{font-size:21px;}
+.st-key-option4_valuation .valuation-reading{padding:11px 15px;margin:10px 0 16px;background:#F5F8FA;border-left:3px solid #6C9DAD;border-radius:0 5px 5px 0;}
+.st-key-option4_valuation .valuation-reading b{font-size:11px;letter-spacing:.2px;color:#315E7D;}
+.st-key-option4_valuation .valuation-reading p{font-size:12px;line-height:1.65;color:#627588;margin:4px 0 0;}
+.st-key-option4_valuation .valuation-section{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid #DEE7EF;padding:4px 0 9px;margin:10px 0 8px;}
+.st-key-option4_valuation .valuation-section em{font-size:10px;letter-spacing:1px;font-style:normal;color:#8296A7;font-weight:700;white-space:nowrap;}
+.st-key-option4_valuation .valuation-section h3{font-size:19px;letter-spacing:-.3px;font-weight:700;color:#203E58;margin:0;padding:0;}
+.st-key-option4_valuation [data-testid="stPlotlyChart"]{border:1px solid #E2E9F0;border-radius:8px;background:#FFF;padding:4px;margin:2px 0 6px;}
+.st-key-option4_valuation [data-testid="stTabs"] [data-baseweb="tab-list"]{gap:6px;border-bottom:1px solid #DCE5ED;}
+.st-key-option4_valuation [data-baseweb="tab"]{height:37px;padding:6px 12px;color:#627588;font-weight:500;font-size:12px;}
+.st-key-option4_valuation [data-baseweb="tab"][aria-selected="true"]{color:#203E58;background:#EDF3F8;border-radius:5px 5px 0 0;font-weight:650;}
+.st-key-option4_valuation [data-baseweb="tab-highlight"]{background:#315E7D;}
+.st-key-option4_valuation [data-testid="stCaptionContainer"] p{font-size:12px;line-height:1.6;color:#627588;}
+.st-key-option4_valuation [data-testid="stWidgetLabel"] p{font-size:12px;font-weight:600;color:#415D74;}
+.st-key-option4_valuation [data-testid="stExpander"]{margin:3px 0;}
+.st-key-option4_valuation h5{font-size:17px;color:#203E58;letter-spacing:-.2px;}
+@media(max-width:1100px){.st-key-option4_valuation .valuation-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.st-key-option4_valuation .valuation-kpis article:nth-child(2){border-right:0;}.st-key-option4_valuation .valuation-kpis article:nth-child(-n+2){border-bottom:1px solid #E2E9F0;}.st-key-option4_valuation .valuation-hero{align-items:flex-start;flex-direction:column;gap:10px;}.st-key-option4_valuation .valuation-badges{max-width:none;justify-content:flex-start;}}
+@media(max-width:600px){.st-key-option4_valuation .valuation-hero{padding:15px;}.st-key-option4_valuation .valuation-hero h2{font-size:22px;}.st-key-option4_valuation .valuation-kpis article{padding:11px;}.st-key-option4_valuation .valuation-kpis strong{font-size:18px;}.st-key-option4_valuation .valuation-section h3{font-size:17px;}}
+/* Selected filters use the same report palette. */
+.st-key-option4_valuation [data-baseweb="tag"]{background-color:#E5EEF5!important;color:#203E58!important;border-radius:4px;}
+.st-key-option4_valuation [data-baseweb="tag"] :is(span,svg){color:#203E58!important;fill:currentColor;}
+.st-key-option4_valuation .valuation-kpis span{font-size:12px;}
+.st-key-option4_valuation .valuation-kpis small{font-size:11px;}
+.st-key-option4_valuation [data-testid="stCaptionContainer"] p{font-size:12.5px;}
+.st-key-option4_valuation .deal-report{border:1px solid #DCE5ED;border-radius:8px;overflow-x:auto;margin:4px 0 12px;background:#FFF;}
+.st-key-option4_valuation .deal-report table{width:100%;border-collapse:collapse;font-size:12px;color:#415D74;}
+.st-key-option4_valuation .deal-report caption{text-align:left;font-size:14px;font-weight:700;color:#203E58;padding:13px 14px;background:#F3F7FA;border-bottom:1px solid #DCE5ED;}
+.st-key-option4_valuation .deal-report thead th{text-align:left;background:#FAFBFC;color:#627588;font-size:10px;letter-spacing:.2px;padding:9px 12px;font-weight:600;}
+.st-key-option4_valuation .deal-report tbody :is(th,td){padding:10px 12px;border-top:1px solid #E8EEF3;vertical-align:top;line-height:1.55;white-space:normal;overflow-wrap:anywhere;}
+.st-key-option4_valuation .deal-report tbody th{font-weight:500;text-align:left;width:40%;}
+.st-key-option4_valuation .deal-report .deal-value{color:#203E58;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;min-width:135px;}
+.st-key-option4_valuation .deal-report .deal-note{font-size:11px;color:#627588;width:34%;}
+.st-key-option4_valuation .deal-report tbody tr:nth-child(even){background:#FAFCFD;}
+.st-key-option4_valuation .deal-report table{min-width:470px;}
+@media(max-width:1250px){.st-key-option4_valuation_investment [data-testid="stHorizontalBlock"]{flex-direction:column;gap:12px;}.st-key-option4_valuation_investment [data-testid="stColumn"]{width:100%!important;flex:1 1 100%!important;min-width:0!important;}}
+@media(max-width:1200px){.st-key-option4_valuation_value_charts [data-testid="stHorizontalBlock"]{flex-direction:column;gap:14px;}.st-key-option4_valuation_value_charts [data-testid="stColumn"]{width:100%!important;flex:1 1 100%!important;min-width:0!important;}}
+
+/* Unified unit economics: one comparison panel instead of repeated KPI strips. */
+.st-key-option4_valuation .unit-economics-card{border:1px solid #DCE5ED;border-radius:8px;overflow:hidden;margin:2px 0 18px;background:#FFF;color:#203E58;}
+.st-key-option4_valuation .unit-economics-card header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:#F3F7FA;}
+.st-key-option4_valuation .unit-economics-card h4{font-size:16px;font-weight:700;margin:0;padding:0;color:#203E58;}
+.st-key-option4_valuation .unit-economics-card header p{font-size:11px;color:#627588;margin:4px 0 0;}
+.st-key-option4_valuation .unit-economics-card header span{font-size:11px;color:#315E7D;white-space:nowrap;}
+.st-key-option4_valuation .unit-economics-card header b{display:block;text-align:right;font-size:19px;margin-top:3px;}
+.st-key-option4_valuation .unit-economics-scroll{overflow-x:auto;}
+.st-key-option4_valuation .unit-economics-card table{width:100%;border-collapse:collapse;min-width:470px;}
+.st-key-option4_valuation .unit-economics-card thead th{font-size:10px;font-weight:600;color:#627588;background:#FAFCFD;text-align:right;padding:9px 16px;}
+.st-key-option4_valuation .unit-economics-card thead th:first-child{text-align:left;}
+.st-key-option4_valuation .unit-economics-card tbody th{width:43%;text-align:left;font-size:12px;font-weight:600;padding:15px 16px;border-top:1px solid #E5EDF3;}
+.st-key-option4_valuation .unit-economics-card small{display:block;font-size:10px;font-weight:400;color:#627588;margin-top:4px;line-height:1.45;}
+.st-key-option4_valuation .unit-economics-card td{font-size:18px;font-weight:650;text-align:right;white-space:nowrap;padding:15px 16px;border-top:1px solid #E5EDF3;font-variant-numeric:tabular-nums;letter-spacing:-.3px;}
+.st-key-option4_valuation .unit-economics-card td small{display:inline;font-size:10px;}
+.st-key-option4_valuation .unit-economics-card tr.net{background:#EFF7F6;}
+.st-key-option4_valuation .unit-economics-card tr.net td{color:#276F73;}
+.st-key-option4_valuation .unit-economics-card tr.gross{background:#F8FAFC;}
+@media(max-width:700px){.st-key-option4_valuation .unit-economics-card td{font-size:15px;padding:12px 10px;}.st-key-option4_valuation .unit-economics-card tbody th{padding:12px 10px;}}

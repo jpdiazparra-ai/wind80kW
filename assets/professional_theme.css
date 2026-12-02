@@ -1,0 +1,109 @@
+/* Apply before sidebar content loads, including the first page render. */
+html:not([data-capital-sidebar-ready]) section[data-testid="stSidebar"]{display:none!important;}
+section[data-testid="stSidebar"][aria-expanded="false"]{display:none!important;}
+/* Shared investment-dashboard colors. Component geometry and status colors stay local. */
+.stApp {
+  --ui-ink:#183448;--ui-accent:#397D80;--ui-soft:#EFF5F6;
+  --ui-muted:#617587;--ui-line:#DDE6EC;--ui-canvas:#F5F7FA;
+  background:var(--ui-canvas);color:var(--ui-ink);
+}
+.st-key-option4_valuation10 {
+  --ui-ink:#244C47;--ui-accent:#397B70;--ui-soft:#EFF6F2;
+}
+.st-key-option4_valuation80 {
+  --ui-ink:#254568;--ui-accent:#456F9F;--ui-soft:#EFF3FA;
+}
+.stApp [data-testid="stSidebar"] {background:#EEF2F6;border-right:1px solid var(--ui-line);}
+.stApp [data-baseweb="tab-list"] {
+  background:#EDF2F6!important;border:1px solid #E0E7EE!important;
+  border-radius:11px!important;padding:5px!important;gap:4px!important;
+}
+.stApp [data-baseweb="tab"] {
+  background:transparent!important;color:#5C7083!important;border-radius:7px!important;
+  border:0!important;padding:10px 15px!important;transition:background .15s,color .15s;
+}
+.stApp [data-baseweb="tab"] p {font-size:12px!important;line-height:1.4!important;font-weight:550!important;}
+.stApp [data-baseweb="tab"]:hover {background:#E0E8EF!important;color:#183448!important;}
+.stApp [data-baseweb="tab"][aria-selected="true"] {
+  background:var(--ui-ink)!important;color:#FFF!important;
+  box-shadow:0 2px 5px #18344816;
+}
+.stApp [data-baseweb="tab"][aria-selected="true"] p {color:#FFF!important;}
+.stApp [data-baseweb="tab-highlight"],.stApp [data-baseweb="tab-border"] {background:transparent!important;}
+.stApp [data-baseweb="tab"]:focus-visible {outline:2px solid var(--ui-accent);outline-offset:2px;}
+.stApp [data-testid="stWidgetLabel"] p {color:var(--ui-ink);}
+.stApp [data-testid="stCaptionContainer"] p {color:#6B7F91;}
+.stApp [data-baseweb="select"]>div,.stApp [data-baseweb="input"] {
+  border-color:var(--ui-line);background:#FAFCFD;
+}
+.stApp [data-baseweb="select"]:focus-within>div,.stApp [data-baseweb="input"]:focus-within {
+  border-color:var(--ui-accent);box-shadow:0 0 0 2px #397D8012;
+}
+.stApp [data-testid="stBaseButton-primary"] {
+  background:var(--ui-ink);border-color:var(--ui-ink);color:#FFF;
+}
+.stApp [data-testid="stBaseButton-primary"]:hover {
+  background:var(--ui-accent);border-color:var(--ui-accent);color:#FFF;
+}
+.stApp [data-testid="stExpander"]>details {border-color:var(--ui-line);background:#FFF;}
+.stApp [data-testid="stExpander"]>details>summary {color:var(--ui-ink);background:#F7F9FB;}
+.stApp [data-testid="stMetric"] {
+  background:#FFF;border:1px solid var(--ui-line);border-radius:10px;padding:16px 18px;
+}
+.stApp [data-testid="stMetricValue"] {color:var(--ui-ink);font-variant-numeric:tabular-nums;}
+.stApp [data-testid="stMetricLabel"] {color:var(--ui-muted);}
+.stApp :is(.valuation-kpis,.option-commercial-line-kpis,.market-metrics) {border-color:var(--ui-line)!important;background:#FFF!important;}
+.stApp :is(.valuation-kpis,.option-commercial-line-kpis,.market-metrics) article {border-color:var(--ui-line)!important;}
+.stApp :is(.valuation-kpis,.option-commercial-line-kpis,.market-metrics) strong {color:var(--ui-ink)!important;}
+.stApp .valuation-kpis:not(.secondary) article:first-child {background:var(--ui-soft)!important;}
+.stApp .valuation-kpis :is(span,small) {color:#617587!important;}
+.stApp .valuation-kpis.secondary {background:#F7F9FB!important;border-color:var(--ui-line)!important;}
+.stApp .valuation-section {border-bottom-color:var(--ui-line)!important;}
+.stApp .valuation-section em {color:var(--ui-accent)!important;}
+.stApp .valuation-section h3 {color:var(--ui-ink)!important;}
+.stApp .valuation-reading {background:var(--ui-soft)!important;border-left-color:var(--ui-accent)!important;}
+.stApp .valuation-reading b {color:var(--ui-ink)!important;}
+.stApp .valuation-reading p {color:#536B7B!important;}
+.stApp .valuation-hero {
+  background:linear-gradient(115deg,#152F44,#284C63)!important;
+  border-color:#284C63!important;border-left-color:var(--ui-accent)!important;
+}
+.stApp .valuation-hero h2 {color:#FFF!important;}
+.stApp .valuation-hero>div>span {color:#B7D9DF!important;}
+.stApp .valuation-hero p {color:#D4E0E9!important;}
+.stApp .valuation-hero .valuation-badges b {
+  color:#E1EBF2!important;background:#FFFFFF0D!important;border-color:#FFFFFF30!important;
+}
+.stApp .valuation-hero .valuation-badges b:last-child {color:#F0D9AB!important;}
+.stApp .market-hero {background:linear-gradient(110deg,#EDF3F7,#FAFCFD);border-top-color:#3E6F81;}
+.stApp .market-thesis {background:#F0F5F6;border-left-color:#4B8083;}
+.stApp [data-testid="stPlotlyChart"] {border-color:var(--ui-line);}
+.stApp [data-testid="stDataFrame"] {border-radius:10px;}
+/* Ten-kilowatt matrices share the sage identity of its charts and cost panels. */
+.stApp .projection-matrix.violet {
+  --matrix-ink:#244C47;--matrix-accent:#397B70;--matrix-line:#DCE8E2;
+  --matrix-soft:#F3F7F4;--matrix-highlight:#EAF3EE;
+}
+.stApp .projection-matrix.violet tbody tr.matrix-row:hover :is(th,td) {background:#DFEEE6;}
+.stApp .projection-matrix.violet td.last-year {border-left-color:#BDD5C8;background:#F0F6F2;}
+.stApp .projection-matrix.violet .key-indicator td.last-year {background:#DFEEE5;}
+
+/* Streamlit's default 10rem tail is reduced by 80 percent. */
+.stApp [data-testid="stMainBlockContainer"]{padding-bottom:2rem!important;}
+
+/* One shared refresh control, anchored to the window in every dashboard view. */
+.st-key-dashboard_floating_refresh{
+  position:fixed!important;right:max(18px,env(safe-area-inset-right));
+  bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;
+  width:auto!important;height:auto!important;
+}
+.st-key-dashboard_floating_refresh button{
+  min-height:40px;padding:10px 15px;border:1px solid #DCE4DE;border-radius:9px;
+  background:#FFFFFFF5;color:#254E3D;box-shadow:0 3px 14px #203D2C12;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.st-key-dashboard_floating_refresh button:hover{background:#F2F7F4;border-color:#C6D6CB;}
+.st-key-dashboard_floating_refresh button:focus-visible{outline:2px solid #467761;outline-offset:3px;}
+.st-key-dashboard_floating_refresh button p{font-size:12px;font-weight:600;}
+body:has(.st-key-dashboard_floating_refresh) #vawt-page-refresh{display:none!important;}
+@media print{.st-key-dashboard_floating_refresh{display:none!important;}}

@@ -1,0 +1,6 @@
+.workspace-header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e6e8e5;margin:12px 0 16px;padding:12px 0;color:#1c2722}.workspace-brand{font-size:11px;letter-spacing:.12em;color:#67756e;text-transform:uppercase}.workspace-header h1{font-size:28px!important;color:#192a21}.workspace-meta{font-size:12px;color:#758078}.st-key-simulation_v2 [data-testid="stCustomComponentV1"]{width:100%!important}@media(max-width:700px){.workspace-meta{display:none}}
+/* Style-only Streamlit elements must not reserve rows above the simulator. */
+.st-key-simulation_v2 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] > [data-testid="stMarkdownContainer"] > style:only-child),
+.st-key-simulation_v2 [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] > [data-testid="stMarkdownContainer"] > #top:only-child){display:none!important;}
+.st-key-simulation_v2{gap:12px!important;}
+.st-key-simulation_v2 .workspace-header{margin:0 0 4px;padding:8px 0;}

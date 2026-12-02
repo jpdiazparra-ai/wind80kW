@@ -1,0 +1,44 @@
+// Read-only view of the converted, hash-verified IFC. Layer matching is exact.
+const CalendarModel={ready:false,visible:false,unavailable:false,meshes:[],isolated:false,layer:null,pending:false};
+function calendarDecode(encoded,Type){const text=atob(encoded),bytes=new Uint8Array(text.length);for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);return new Type(bytes.buffer);}
+function calendarMesh(product,T){
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(calendarDecode(product.vertices,Float32Array),3));
+ const arrays=product.groups.map(g=>calendarDecode(g.indices,Uint32Array)),indices=new Uint32Array(arrays.reduce((n,a)=>n+a.length,0));let offset=0;
+ product.groups.forEach((g,i)=>{indices.set(arrays[i],offset);geometry.addGroup(offset,arrays[i].length,g.material);offset+=arrays[i].length;});
+ geometry.setIndex(new T.BufferAttribute(indices,1));geometry.computeVertexNormals();
+ const materials=product.materials.map(m=>{const material=new T.MeshStandardMaterial({color:new T.Color().setRGB(...m.rgb,T.SRGBColorSpace),roughness:.72,metalness:.12,side:T.DoubleSide,transparent:m.opacity<1,opacity:m.opacity,flatShading:true});material.userData.baseColor=material.color.clone();material.userData.baseOpacity=m.opacity;return material;});
+ const mesh=new T.Mesh(geometry,materials);mesh.userData.product=product;return mesh;
+}
+function requestCalendarModelRender(){const v=CalendarModel;if(!v.ready||!v.visible||v.pending)return;v.pending=true;requestAnimationFrame(()=>{v.pending=false;if(!v.visible)return;v.camera.position.set(v.target.x+v.distance*Math.sin(v.polar)*Math.cos(v.azimuth),v.target.y+v.distance*Math.sin(v.polar)*Math.sin(v.azimuth),v.target.z+v.distance*Math.cos(v.polar));v.camera.lookAt(v.target);v.renderer.render(v.scene,v.camera);});}
+function fitCalendarModel(focus=false){const v=CalendarModel;if(!v.ready)return;const matches=v.meshes.filter(m=>m.userData.product.layer===v.layer),items=(v.isolated||focus)&&matches.length?matches:v.meshes;const box=new THREE.Box3();for(const mesh of items)box.union(new THREE.Box3().setFromObject(mesh));if(box.isEmpty())return;box.getCenter(v.target);const radius=Math.max(.2,box.getSize(new THREE.Vector3()).length()/2),vertical=THREE.MathUtils.degToRad(v.camera.fov/2),horizontal=Math.atan(Math.tan(vertical)*v.camera.aspect);v.distance=radius/Math.sin(Math.min(vertical,horizontal))*1.12;requestCalendarModelRender();}
+function initCalendarModel(){
+ const v=CalendarModel,T=THREE,canvas=$('layer-model-canvas');v.data=JSON.parse($('calendar-model-data').textContent);
+ v.renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});v.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));v.renderer.outputColorSpace=T.SRGBColorSpace;v.renderer.setClearColor(0xedf2f5);
+ v.scene=new T.Scene();v.group=new T.Group();v.scene.add(v.group);v.camera=new T.PerspectiveCamera(36,1,.01,2000);v.camera.up.set(0,0,1);v.target=new T.Vector3();v.azimuth=-Math.PI/4;v.polar=1.1;v.distance=40;
+ v.scene.add(new T.HemisphereLight(0xffffff,0x77828a,2));const sun=new T.DirectionalLight(0xffffff,2.4);sun.position.set(-10,-16,30);v.scene.add(sun);const fill=new T.DirectionalLight(0xffffff,1);fill.position.set(16,8,15);v.scene.add(fill);
+ for(const product of v.data.meshes){const mesh=calendarMesh(product,T);v.meshes.push(mesh);v.group.add(mesh);}v.ready=true;
+ const bounds=new T.Box3().setFromObject(v.group),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());v.grid=new T.GridHelper(Math.max(size.x,size.y)*1.8,14,0xaabec8,0xc2d1d9);v.grid.rotation.x=Math.PI/2;v.grid.position.set(center.x,center.y,bounds.min.z-.05);v.grid.material.transparent=true;v.grid.material.opacity=.25;v.scene.add(v.grid);
+ const onResize=()=>{const rect=$('layer-model-viewport').getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);if(width<=0||height<=0||width===v.width&&height===v.height)return;v.width=width;v.height=height;v.renderer.setSize(width,height,false);v.camera.aspect=width/height;v.camera.updateProjectionMatrix();fitCalendarModel();};v.observer=new ResizeObserver(onResize);v.observer.observe($('layer-model-viewport'));onResize();
+ const pointers=new Map();let last=null,pinch=null;
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY};pinch=null;});
+ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&distance>0)v.distance=Math.max(.2,Math.min(500,v.distance*pinch/distance));pinch=distance;}else if(last){v.azimuth-=(e.clientX-last.x)*.009;v.polar=Math.max(.05,Math.min(Math.PI-.05,v.polar+(e.clientY-last.y)*.007));}last={x:e.clientX,y:e.clientY};requestCalendarModelRender();});
+ const up=e=>{pointers.delete(e.pointerId);last=null;pinch=null;};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+ canvas.addEventListener('wheel',e=>{e.preventDefault();v.distance=Math.max(.2,Math.min(500,v.distance*Math.exp(e.deltaY*.001)));requestCalendarModelRender();},{passive:false});
+ canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'].includes(e.key))return;e.preventDefault();if(e.key==='ArrowLeft')v.azimuth-=.12;if(e.key==='ArrowRight')v.azimuth+=.12;if(e.key==='ArrowUp')v.polar=Math.max(.05,v.polar-.1);if(e.key==='ArrowDown')v.polar=Math.min(Math.PI-.05,v.polar+.1);if(e.key==='+')v.distance*=.9;if(e.key==='-')v.distance*=1.1;if(e.key==='Home')fitCalendarModel(true);requestCalendarModelRender();});
+ $('layer-model-camera').onchange=e=>{const angles={iso:[-Math.PI/4,1.1],front:[-Math.PI/2,Math.PI/2],side:[0,Math.PI/2],top:[-Math.PI/2,.02]};[v.azimuth,v.polar]=angles[e.target.value];fitCalendarModel();};
+ $('layer-model-fit').onclick=()=>fitCalendarModel(true);$('layer-model-isolate').onclick=()=>{v.isolated=!v.isolated;updateCalendarModel(state.layer,true);fitCalendarModel();};
+ $('layer-model-reset').onclick=()=>{v.isolated=false;state.layer=null;renderRows();fitCalendarModel();resize();};
+ window.addEventListener('pagehide',()=>{v.observer.disconnect();for(const mesh of v.meshes){mesh.geometry.dispose();mesh.material.forEach(m=>m.dispose());}v.grid.geometry.dispose();v.grid.material.dispose();v.renderer.dispose();},{once:true});
+}
+function updateCalendarModel(layer,visible){
+ const v=CalendarModel;v.visible=visible;if(!visible)return;
+ if(!v.ready&&!v.unavailable){try{initCalendarModel();}catch(error){v.unavailable=true;$('layer-model-canvas').hidden=true;$('layer-model-message').hidden=false;setText('layer-model-message','La vista 3D no está disponible en este navegador.');setText('layer-model-note','El detalle de capas y sus importes permanece disponible.');}}
+ if(v.unavailable)return;v.layer=layer;const matches=v.meshes.filter(m=>m.userData.product.layer===layer),mapped=layer!==null&&matches.length>0;
+ if(!mapped)v.isolated=false;
+ for(const mesh of v.meshes){const selected=mapped&&mesh.userData.product.layer===layer;mesh.visible=!v.isolated||selected;mesh.renderOrder=selected?1:0;for(const material of mesh.material){if(layer===null){material.color.copy(material.userData.baseColor);material.opacity=material.userData.baseOpacity;}else if(selected){material.color.setHex(0x26837b);material.opacity=1;}else{material.color.setHex(0xa2b5bf);material.opacity=mapped ? 0.13 : 0.35;}material.transparent=material.opacity<1;material.depthWrite=!material.transparent;material.needsUpdate=true;}}
+ setText('layer-model-title',layer||'Ensamble completo');setText('layer-model-stats',mapped?matches.length+' de '+v.meshes.length+' mallas vinculadas a esta capa':layer?'Sin geometría asociada en este IFC':v.meshes.length+' mallas · archivo IFC suministrado');
+ $('layer-model-isolate').disabled=!mapped;$('layer-model-isolate').setAttribute('aria-pressed',String(v.isolated));$('layer-model-message').hidden=layer===null||mapped;
+ if(layer!==null&&!mapped)setText('layer-model-message','Esta capa no tiene componentes identificados en el IFC. Se muestra el ensamble como referencia.');
+ setText('layer-model-note',mapped?(v.isolated?'Solo se muestra la geometría de la capa seleccionada. Arrastra para girar · Rueda: zoom.':'Capa resaltada en verde; el resto del ensamble se conserva como contexto. Arrastra para girar · Rueda: zoom.'):layer?'No se asigna esta capa automáticamente a otra geometría. Modelo de referencia: ensamble de 80 kW.':'Selecciona una capa de la tabla para resaltarla. Modelo de referencia: ensamble de 80 kW. Arrastra para girar · Rueda: zoom.');
+ requestCalendarModelRender();
+}

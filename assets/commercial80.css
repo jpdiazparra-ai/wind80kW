@@ -1,0 +1,114 @@
+/* The always-visible 80 kW commercial panel shares the costs and LCOE reference blue palette. */
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail {
+  --ink:#003366;
+  --teal:#007ACC;
+  --muted:#00509E;
+  --line:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-executive-kpis .primary {
+  background:#CCE0FF;
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-executive-kpis .primary strong {
+  color:#003366;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-executive-kpis .primary>span,
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-executive-kpis .primary small {
+  color:#00509E;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-insight,
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-note {
+  background:#EEF5FF;
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-system-track,
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-coverage-track {
+  background:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-source {
+  background:#F4F8FF;
+  border-color:#CCE0FF;
+}
+
+/* Monte Carlo uses the same light cards and report accent as the base LCOE. */
+.st-key-option4_valuation80_mc {
+  --valuation-ink:#003366;
+  --valuation-muted:#00509E;
+}
+.st-key-option4_valuation80_mc button[kind="primary"] {
+  background:#00509E;
+  border-color:#00509E;
+  color:#FFFFFF;
+}
+.st-key-option4_valuation80_mc button[kind="primary"]:hover {
+  background:#003366;
+  border-color:#003366;
+  color:#FFFFFF;
+}
+
+/* Reference blue theme is scoped to section 03 of the 80 kW case. */
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics {
+  --valuation-ink:#003366;
+  --valuation-muted:#00509E;
+  --ink:#003366;
+  --teal:#007ACC;
+  --line:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics :is(.valuation-section h3,h5,.unit-economics-card h4,.valuation-kpis strong) {
+  color:#003366;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card {
+  color:#003366;
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card header {
+  background:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card header span {
+  color:#00509E;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card thead th {
+  background:#F4F8FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card tr.net {
+  background:#E4EFFF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card tr.net td {
+  color:#00509E;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .unit-economics-card tr.gross {
+  background:#F4F8FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .valuation-kpis article:first-child {
+  background:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics .valuation-kpis,
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics [data-testid="stPlotlyChart"] {
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics button[kind="primary"] {
+  background:#00509E;
+  border-color:#00509E;
+  color:#FFFFFF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_unit_economics [data-baseweb="slider"] [role="slider"] {
+  background-color:#00509E!important;
+}
+
+/* System-line selectors inherit the shared minimal style. */
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-package-totals article {
+  background:#F4F8FF;
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-package-totals .hours {
+  background:#EEF5FF;
+  border-color:#CCE0FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-package-totals .commercial {
+  background:#CCE0FF;
+  border-color:#66A3FF;
+}
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-package-totals strong,
+.st-key-analysis_option .st-key-option4_valuation80_commercial_detail .option-commercial-package-totals .commercial strong {
+  color:#003366;
+}
