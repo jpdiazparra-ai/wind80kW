@@ -16,7 +16,9 @@ def build_purchases_html(payload):
     raw=json.dumps(payload,ensure_ascii=False,allow_nan=False)
     for old,new in [('<','\\u003c'),('>','\\u003e'),('&','\\u0026'),('\u2028','\\u2028'),('\u2029','\\u2029')]:raw=raw.replace(old,new)
     template=Path(__file__).with_name('assets').joinpath('project_purchases.html').read_text()
-    return re.sub(r'__(PURCHASE_DATA|PLOTLY_LIBRARY)__',lambda m:raw if m[1]=='PURCHASE_DATA' else plotly_library(),template)
+    replacements={'PURCHASE_DATA':raw,'PLOTLY_LIBRARY':plotly_library(),
+        'PURCHASE_SENSITIVITY':'\n'.join(Path(__file__).with_name('assets').joinpath(name).read_text() for name in ['purchase_sensitivity.js','purchase_sensitivity_view.js'])}
+    return re.sub(r'__(PURCHASE_DATA|PLOTLY_LIBRARY|PURCHASE_SENSITIVITY)__',lambda m:replacements[m[1]],template)
 
 
 @st.cache_resource

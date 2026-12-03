@@ -23,6 +23,7 @@ Abrir http://localhost:8501. Las fuentes publicadas de Google Sheets se consulta
 - Monte Carlo, pruebas de estrés, sensibilidad tornado y Sobol, con informes HTML individuales y generales.
 - Simulador VAWT completo, modelos 3D, análisis de pala, límites de diseño y costos.
 - Despiece de compras, parámetros publicados y descarga HTML completa del proyecto.
+- Compras: mapas de calor de precio/plazo y holgura de entrega por componente, sensibilidad por variable y descarga HTML del escenario filtrado. La orden y el costo por atraso son supuestos editables; no alteran la tabla publicada ni se suman al flujo o a Monte Carlo.
 
 ## Organización
 
@@ -41,6 +42,12 @@ Los importes del calendario se obtienen de las columnas publicadas de Costos seg
 
 ```bash
 python -m unittest discover -s tests -t . -q
+```
+
+Las pruebas del motor de sensibilidad de compras se ejecutan con Node.js (solo para desarrollo):
+
+```bash
+node --test tests/purchase_sensitivity.test.js
 ```
 
 ## Archivos locales
