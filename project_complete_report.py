@@ -1,5 +1,8 @@
 """One offline HTML file with live view selections and submitted risk results."""
 from pathlib import Path
+import base64
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -9,15 +12,34 @@ def complete_report_component():
     return components.declare_component('project_complete_report',path=str(Path(__file__).with_name('assets')/'project_complete_component'))
 
 
-def render_complete_download(flow_html,risk_html,purchases_html,channel,parameters_html=None):
+def render_complete_download(flow_html,risk_html,purchases_html,channel,parameters_html=None,pdf_context=None):
     template=Path(__file__).with_name('assets').joinpath('project_complete_report.html').read_text()
     st.html('''<style>
-    .st-key-project_complete_floating_download{position:fixed!important;right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;width:205px!important;height:auto!important;padding:0!important}
+    .st-key-project_complete_floating_download{position:fixed!important;right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;width:360px!important;height:auto!important;padding:0!important}
     .st-key-project_complete_floating_download [data-testid="stVerticalBlock"]{gap:0!important}
     .st-key-project_complete_floating_download iframe{display:block!important;vertical-align:top}
-    @media(max-width:480px){.st-key-project_complete_floating_download{width:170px!important;right:calc(max(12px,env(safe-area-inset-right)) + 122px)}}
+    @media(max-width:600px){.st-key-project_complete_floating_download{width:calc(100vw - 24px)!important;right:12px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 52px)}}
     @media print{.st-key-project_complete_floating_download{display:none!important}}
     </style>''')
+    response_key='project_pdf_export_response'
+    context_key='project_pdf_displayed_context'
+    displayed_context=st.session_state.get(context_key,pdf_context)
+    response=st.session_state.get(response_key)
     with st.container(key='project_complete_floating_download'):
-        complete_report_component()(flow=flow_html,risk=risk_html,purchases=purchases_html,parameters=parameters_html,
-            channel=channel,template=template,key='project_complete_report_export',default=None)
+        event=complete_report_component()(flow=flow_html,risk=risk_html,purchases=purchases_html,parameters=parameters_html,
+            channel=channel,template=template,pdfEnabled=bool(pdf_context and pdf_context.get('monte')),
+            pdfResult=response,key='project_complete_report_export',default=None)
+    if pdf_context:st.session_state[context_key]=pdf_context
+    if isinstance(event,dict) and event.get('type')=='pdf-request' and event.get('requestId') and event['requestId']!=(response or {}).get('requestId'):
+        result={'requestId':event['requestId']}
+        try:
+            if not displayed_context or not displayed_context.get('monte'):raise ValueError('No hay una simulación válida para el informe.')
+            from capital_risk_summary import run_all
+            from project_pdf_report import build_project_pdf
+            ctx=displayed_context;bundle=run_all(ctx['cash'],ctx['configs'])
+            pdf=build_project_pdf(ctx['data'],event.get('states') or {},ctx['monte'],bundle,ctx['currency'],ctx['fx'])
+            result.update(data=base64.b64encode(pdf).decode('ascii'),filename='informe_tecnico_flujo_V80_'+datetime.now(ZoneInfo('America/Santiago')).strftime('%Y-%m-%d')+'.pdf')
+        except Exception as error:
+            result['error']=str(error)
+        st.session_state[response_key]=result
+        st.rerun()

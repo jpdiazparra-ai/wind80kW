@@ -82,4 +82,7 @@ def render_project_flow(refresh_nonce=0):
     from project_parameters_view import render_project_parameters
     parameters_html=render_project_parameters(data)
     from project_complete_report import render_complete_download
-    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html)
+    from capital_risk_summary import resolved_inputs
+    from project_risk_view import saved_project_inputs
+    pdf_context=dict(data=data,cash=cash,configs=resolved_inputs(saved_project_inputs()),monte=risk_data,currency=currency_code(),fx=exchange_rate())
+    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context)

@@ -23,6 +23,7 @@ Abrir http://localhost:8501. Las fuentes publicadas de Google Sheets se consulta
 - Monte Carlo, pruebas de estrés, sensibilidad tornado y Sobol, con informes HTML individuales y generales.
 - Simulador VAWT completo, modelos 3D, análisis de pala, límites de diseño y costos.
 - Despiece de compras, parámetros publicados y descarga HTML completa del proyecto.
+- Botón flotante PDF junto a la descarga HTML: informe técnico vectorial de 10 páginas con filtros capturados, flujo semanal/mensual, categorías, Gantt, simulaciones, compras, parámetros y controles de calidad. Los meses del PDF se agregan desde la base semanal para conservar la conciliación; las simulaciones mantienen el horizonte completo y sus supuestos aplicados.
 - Compras: mapas de calor de precio/plazo y holgura de entrega por componente, sensibilidad por variable y descarga HTML del escenario filtrado. La orden y el costo por atraso son supuestos editables; no alteran la tabla publicada ni se suman al flujo o a Monte Carlo.
 
 ## Organización
