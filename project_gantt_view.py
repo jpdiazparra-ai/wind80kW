@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from project_category_colors import category_palette,category_helpers
 
 
 def gantt_activities(data,state=None):
@@ -25,10 +26,10 @@ def gantt_activities(data,state=None):
 
 
 def build_gantt_html(data,report_channel=None):
-    payload=dict(activities=gantt_activities(data),fetched=data.get('fetched',''),issues=data.get('detail_issues',[]),reportChannel=report_channel)
+    payload=dict(categoryColors=category_palette(),activities=gantt_activities(data),fetched=data.get('fetched',''),issues=data.get('detail_issues',[]),reportChannel=report_channel)
     raw=json.dumps(payload,ensure_ascii=False,allow_nan=False)
     for a,b in [('<','\\u003c'),('>','\\u003e'),('&','\\u0026')]:raw=raw.replace(a,b)
-    return Path(__file__).with_name('assets').joinpath('project_gantt.html').read_text().replace('__GANTT_DATA__',raw)
+    return Path(__file__).with_name('assets').joinpath('project_gantt.html').read_text().replace('__GANTT_DATA__',raw).replace('__CATEGORY_HELPERS__',category_helpers())
 
 
 @st.cache_resource

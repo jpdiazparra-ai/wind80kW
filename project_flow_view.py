@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from plotly.offline import get_plotlyjs
+from project_category_colors import category_palette,category_helpers
 from project_flow_source import load_project_flow
 from display_currency import currency_code,exchange_rate
 
@@ -36,7 +37,7 @@ def flow_payload(data):
     def records(frame):
         result=frame.copy();result['date']=result['date'].dt.strftime('%Y-%m-%d')
         return result.to_dict('records')
-    return dict(weekly=records(data['weekly']),monthly=records(data['monthly']),totals=data['totals'],
+    return dict(categoryColors=category_palette(),weekly=records(data['weekly']),monthly=records(data['monthly']),totals=data['totals'],
         base=data['base'],total=data['total'],fetched=data.get('fetched',''),url=data.get('url',''),issues=data['issues'],
         activities=data.get('activities',[]),detailIssues=data.get('detail_issues',[]))
 
@@ -48,7 +49,8 @@ def plotly_library():return get_plotlyjs().replace('</script','<\\/script')
 def build_flow_html(payload):
     raw=json.dumps(payload,ensure_ascii=False,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
     template=Path(__file__).with_name('assets').joinpath('project_flow.html').read_text()
-    return re.sub(r'__(FLOW_DATA|PLOTLY_LIBRARY)__',lambda m:raw if m[1]=='FLOW_DATA' else plotly_library(),template)
+    replacements={'FLOW_DATA':raw,'PLOTLY_LIBRARY':plotly_library(),'CATEGORY_HELPERS':category_helpers()}
+    return re.sub(r'__(FLOW_DATA|PLOTLY_LIBRARY|CATEGORY_HELPERS)__',lambda m:replacements[m[1]],template)
 
 
 @st.cache_resource
@@ -57,11 +59,13 @@ def flow_component():
 
 
 def render_project_flow(refresh_nonce=0):
+    channel=st.session_state.setdefault('project_full_report_channel',uuid4().hex)
+    from project_turbine_view import render_project_turbine
+    turbine_html=render_project_turbine(channel)
     try:
         with st.spinner('Leyendo Flujo semanal del nuevo enlace…'):data=load_project_flow(refresh_nonce)
     except Exception as exc:st.error('No se pudo cargar la hoja Flujo semanal: '+str(exc));return
     if data['issues']:st.warning('Revisar conciliación de la publicación: '+' · '.join(data['issues']))
-    channel=st.session_state.setdefault('project_full_report_channel',uuid4().hex)
     flow_slot=st.container()
     from project_gantt_view import render_project_gantt
     gantt_html=render_project_gantt(data,report_channel=channel)
@@ -87,4 +91,4 @@ def render_project_flow(refresh_nonce=0):
     from capital_risk_summary import resolved_inputs
     from project_risk_view import saved_project_inputs
     pdf_context=dict(data=data,cash=cash,configs=resolved_inputs(saved_project_inputs()),monte=risk_data,currency=currency_code(),fx=exchange_rate())
-    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context,gantt_html=gantt_html)
+    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context,gantt_html=gantt_html,turbine_html=turbine_html)

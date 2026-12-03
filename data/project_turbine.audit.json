@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "filename": "ENSAMBLE TURBINA 80KW 03-12-26.IFC",
+    "sha256": "6116b63efda18b127d7141ef4b98d569d3dac44d6e1c46c2042d9f16d448db9b",
+    "schema": "IFC4",
+    "sourceType": "IFC",
+    "units": "m",
+    "sourceUnitScale": 1.0,
+    "products": 2082,
+    "meshes": 2082,
+    "vertices": 158710,
+    "triangles": 311888,
+    "bounds": [
+      [
+        -5.622696027983601,
+        -6.426083657771323,
+        0.0
+      ],
+      [
+        5.622696027983601,
+        6.426083657771323,
+        25.44086079299494
+      ]
+    ],
+    "converter": "IfcOpenShell 0.9.0.post1",
+    "coordinateTransform": {
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation": [
+        -1.504075666635884,
+        0.004575844633350812,
+        16.665277144313297
+      ],
+      "sourceVerticalAxis": 1
+    },
+    "classification": "Agrupación por nombres de conjuntos IFC; sin correspondencia automática a categorías financieras.",
+    "omitted": []
+  },
+  "layers": [
+    {
+      "name": "Rotor · brazos",
+      "count": 87
+    },
+    {
+      "name": "Rotor · palas",
+      "count": 270
+    },
+    {
+      "name": "Eje y soportes",
+      "count": 184
+    },
+    {
+      "name": "Tren de potencia",
+      "count": 148
+    },
+    {
+      "name": "Torre · estructura y conexiones",
+      "count": 145
+    },
+    {
+      "name": "Torre · fijaciones",
+      "count": 1232
+    },
+    {
+      "name": "Fundación y morteros",
+      "count": 4
+    },
+    {
+      "name": "Otros conjuntos IFC",
+      "count": 12
+    }
+  ]
+}

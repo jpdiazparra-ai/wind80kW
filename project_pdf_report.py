@@ -10,6 +10,7 @@ import pandas as pd
 import reportlab
 from project_gantt_view import gantt_activities
 from project_procurement import procurement_summary
+from project_category_colors import category_color
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape,A4
@@ -19,7 +20,6 @@ from reportlab.platypus import Paragraph
 from reportlab.lib.styles import ParagraphStyle
 
 INK='#254958';BLUE='#42697f';GREEN='#5d8b80';GRAY='#78929e';LINE='#dce6e9';PALE='#f1f6f5'
-PALETTE=['#32887e','#31576d','#92aaa7','#597f90','#bdcdd1','#74958a','#4c7484','#a8bcb7','#7898a8','#487a73','#c4d1d2','#5f8190','#a3bab2','#889ca6']
 MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
 
 def num(v,decimals=2):
@@ -99,12 +99,13 @@ class Report:
         for i,(label,value,note) in enumerate(cards):
             x=32+i*width;self.rect(x,y-66,width-8,66,PALE);self.text(x+12,y-15,label.upper(),7,GRAY,True);self.text(x+12,y-37,value,18,INK,True);self.para(x+12,y-45,width-28,note,7)
         return y-86
-    def table(self,x,y,width,headers,rows,ratios=None,align=None,rowh=16,font=8):
+    def table(self,x,y,width,headers,rows,ratios=None,align=None,rowh=16,font=8,rowcolors=None):
         ratios=ratios or [1]*len(headers);widths=[width*v/sum(ratios) for v in ratios];self.rect(x,y-22,width,22,PALE)
         for i,h in enumerate(headers):self.text(x+sum(widths[:i])+6,y-14,h,7,GRAY,True)
         y-=22
         for n,row in enumerate(rows):
             if n%2:self.rect(x,y-rowh,width,rowh,'#f8fafa')
+            if rowcolors:self.rect(x,y-rowh,3,rowh,rowcolors[n])
             for i,value in enumerate(row):
                 text=safe(value);limit=widths[i]-12
                 while text and pdfmetrics.stringWidth(text,'Tech',font)>limit:text=text[:-2]+'…' if not text.endswith('…') else text[:-2]+'…'
@@ -123,7 +124,7 @@ class Report:
         for j,(date,row) in enumerate(pivot.iterrows()):
             pos=0
             for k,value in enumerate(row):
-                bh=float(value)/vmax*ch;self.rect(left+j*bw+bw*.14,bottom+pos,bw*.72,bh,PALETTE[k%len(PALETTE)]);pos+=bh
+                bh=float(value)/vmax*ch;self.rect(left+j*bw+bw*.14,bottom+pos,bw*.72,bh,category_color(row.index[k]));pos+=bh
             points.append((left+(j+.5)*bw,bottom+float(running.iloc[j])/amax*ch))
             if j%max(1,math.ceil(len(pivot)/12))==0 or j==len(pivot)-1:
                 self.c.saveState();self.c.translate(left+(j+.5)*bw,bottom-8);self.c.rotate(38);self.text(-29,-5,pd.Timestamp(date).strftime('%d/%m/%y'),7,GRAY);self.c.restoreState()
@@ -134,7 +135,7 @@ class Report:
         for i,name in enumerate(pivot.columns):
             lx=x+(i%7)*w/7;ly=y+9+(1-i//7)*11
             if i>=14:break
-            self.rect(lx,ly,5,5,PALETTE[i%len(PALETTE)])
+            self.rect(lx,ly,5,5,category_color(name))
             label=safe(name)
             while pdfmetrics.stringWidth(label,'Tech',6)>w/7-13:label=label[:-2]+'…' if not label.endswith('…') else label[:-2]+'…'
             self.text(lx+9,ly,label,6,GRAY)
@@ -167,11 +168,12 @@ class Report:
         for i,(name,items) in enumerate(groups):
             yy=top-(i+1)*rh+rh*.2;first=min(a['start'] for a in items);last=max(a['end'] for a in items)
             self.text(x,yy+rh*.25,name[:29],7.8,INK,True);self.right(left-8,yy+rh*.25,str(len(items)),7,GRAY)
-            self.rect(xx(first),yy,max(3,xx(pd.Timestamp(last)+pd.Timedelta(days=1))-xx(first)),rh*.62,'#e1ede7')
+            band=colors.linearlyInterpolatedColor(colors.HexColor(category_color(name)),colors.white,0,1,.82)
+            self.rect(xx(first),yy,max(3,xx(pd.Timestamp(last)+pd.Timedelta(days=1))-xx(first)),rh*.62,band.hexval())
             for a in items:
                 if a.get('milestone'):
-                    mx=xx(a['end']);my=yy+rh*.3;self.c.setFillColor(colors.HexColor(BLUE));path=self.c.beginPath();path.moveTo(mx,my+3);path.lineTo(mx+3,my);path.lineTo(mx,my-3);path.lineTo(mx-3,my);path.close();self.c.drawPath(path,fill=1,stroke=0)
-                else:self.rect(xx(a['start']),yy+rh*.22,max(2,xx(pd.Timestamp(a['end'])+pd.Timedelta(days=1))-xx(a['start'])),max(2,rh*.12),GREEN)
+                    mx=xx(a['end']);my=yy+rh*.3;self.c.setFillColor(colors.HexColor(category_color(name)));path=self.c.beginPath();path.moveTo(mx,my+3);path.lineTo(mx+3,my);path.lineTo(mx,my-3);path.lineTo(mx-3,my);path.close();self.c.drawPath(path,fill=1,stroke=0)
+                else:self.rect(xx(a['start']),yy+rh*.22,max(2,xx(pd.Timestamp(a['end'])+pd.Timedelta(days=1))-xx(a['start'])),max(2,rh*.12),category_color(name))
             self.rule(x,yy-3,w,'#eef2f3')
         self.text(x,y+12,'CATEGORÍA / N° ACTIVIDADES · BANDA: INTERVALO TOTAL · TRAZOS: ACTIVIDADES · ROMBO: HITO AL TÉRMINO',6.5,GRAY)
 
@@ -256,14 +258,14 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
     for name,value in cat.items():
         linked=[a for a in acts if a['category']==name];hh=[a['hh'] for a in linked if finite(a.get('hh'))]
         rowsc.append([name,money(value),num(value/total*100)+' %' if total else '—',str(len(linked)),num(sum(hh)) if hh else 'No informado'])
-    y=R.table(32,y,W,['Categoría','Desembolso USD','% alcance','Actividades','HH declaradas'],rowsc[:20],[2.5,1.3,1,1,1.2],{1,2,3,4},rowh=18,font=8.5)
+    y=R.table(32,y,W,['Categoría','Desembolso USD','% alcance','Actividades','HH declaradas'],rowsc[:20],[2.5,1.3,1,1,1.2],{1,2,3,4},rowh=18,font=8.5,rowcolors=[category_color(row[0]) for row in rowsc[:20]])
     R.text(38,y-27,'TOTAL CONCILIADO',9,INK,True);R.right(R.w-38,y-27,money(total),12,INK,True)
     R.para(32,y-55,W,'Las categorías con importe cero no aparecen. La contingencia se presenta como categoría solo si está incluida y tiene importe. No se interpreta la suma de HH como avance físico; las actividades de base mes, unidad o kilogramo conservan su unidad original.',8)
     R.end()
     # 05 — Traceable top exposure activities, no invented progress.
     y=R.page('Vinculación técnica con el Gantt','Actividades ordenadas por desembolso del alcance · fechas y duración publicadas; el pago no mide avance físico')
     picked=acts[:17];rowsa=[[a['id'],a['label'],when(a.get('start')),when(a.get('end')),num(a.get('duration'),0),money(a['selectedPayment']),money(a.get('includedCost'))] for a in picked]
-    y=R.table(32,y,W,['ID','Actividad / alcance técnico','Inicio','Término','Sem','Pago alcance','Costo actividad'],rowsa,[.65,3.3,1,1,.4,1.2,1.2],{4,5,6},rowh=18,font=7.7)
+    y=R.table(32,y,W,['ID','Actividad / alcance técnico','Inicio','Término','Sem','Pago alcance','Costo actividad'],rowsa,[.65,3.3,1,1,.4,1.2,1.2],{4,5,6},rowh=18,font=7.7,rowcolors=[category_color(a['category']) for a in picked])
     R.para(32,y-20,W,f'Se detallan {len(picked)} de {len(acts)} actividades con pagos en el alcance. La columna de costo de actividad conserva el total Gantt completo; no debe sumarse al pago del alcance. Los nombres se abrevian para impresión y mantienen su ID de trazabilidad.',8)
     R.para(32,y-64,W,'OBSERVACIONES GANTT: '+(' · '.join(data.get('detail_issues',[])[:3] or ['Sin diferencias detectadas en las conciliaciones disponibles.']))[:280],8)
     R.end()

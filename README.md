@@ -17,12 +17,15 @@ Abrir http://localhost:8501. Las fuentes publicadas de Google Sheets se consulta
 
 ## Funciones
 
+La pestaña **Flujos del proyecto · mensual y semanal** inicia con el ensamble 3D del archivo `ENSAMBLE TURBINA 80KW 03-12-26.IFC`: 2.082 elementos IFC convertidos, controles de vista, giro, zoom, aislamiento de conjuntos y consulta de piezas. La geometría comprimida y Three.js están incluidos y funcionan sin conexión en el HTML completo.
+
 - Ingeniería, validación tecnológica y evaluación financiera de 10 y 80 kW.
 - Capital, costos, hitos, control PMO y calendario de desembolsos.
 - Flujos semanales y mensuales del proyecto, vista acumulada y detalle por categoría y componente.
 - Monte Carlo, pruebas de estrés, sensibilidad tornado y Sobol, con informes HTML individuales y generales.
 - Simulador VAWT completo, modelos 3D, análisis de pala, límites de diseño y costos.
 - Despiece de compras, parámetros publicados y descarga HTML completa del proyecto.
+- Colores de categoría compartidos entre barras, Gantt, tablas y PDF mediante `data/project_category_colors.json`; permanecen iguales al ordenar o filtrar.
 - Gantt técnico interactivo encima de las simulaciones: categorías, actividades, filtros de responsable, escalas temporales y ficha de referencias. Incluido en la descarga HTML completa.
 - Botón flotante PDF junto a la descarga HTML: informe técnico vectorial de hasta 15 páginas con portada, índice enlazado, introducción y objetivos, filtros capturados, flujo semanal/mensual, categorías, Gantt, simulaciones, análisis de compras por origen/proveedor, parámetros y controles de calidad. Los meses del PDF se agregan desde la base semanal para conservar la conciliación; las simulaciones mantienen el horizonte completo y sus supuestos aplicados.
 - Compras: mapas de calor de precio/plazo y holgura de entrega por componente, sensibilidad por variable y descarga HTML del escenario filtrado. La orden y el costo por atraso son supuestos editables; no alteran la tabla publicada ni se suman al flujo o a Monte Carlo.
@@ -62,4 +65,14 @@ Se excluyen entornos virtuales, cachés, credenciales, reportes generados y el h
 
 ```bash
 streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+```
+
+## Reconstruir el modelo IFC (solo desarrollo)
+
+La aplicación usa `data/project_turbine.json.gz` y su auditoría, sin requerir IfcOpenShell en producción. El IFC original permanece fuera del repositorio. El proceso conserva todos los productos con representación, registra su SHA-256 y transforma únicamente la orientación y el origen; no modifica la escala. Las agrupaciones geométricas no se asignan automáticamente a categorías de costo.
+
+```bash
+python3.11 -m venv .ifc-build
+.ifc-build/bin/python -m pip install -r tools/requirements-ifc.txt
+.ifc-build/bin/python tools/convert_project_ifc.py /ruta/al/ensamble.IFC --output data/project_turbine.json.gz
 ```

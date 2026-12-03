@@ -137,7 +137,7 @@ view.load_project_flow=lambda nonce:fixture_flow()
 view.render_project_flow(0)
 ''',default_timeout=30).run()
         self.assertFalse(app.exception)
-        html=json.loads(app.get('component_instance')[0].proto.json_args)['html']
+        html=next(json.loads(c.proto.json_args)['html'] for c in app.get('component_instance') if 'id="flow-data"' in json.loads(c.proto.json_args).get('html',''))
         data=json.loads(re.search(r'<script type="application/json" id="flow-data">(.*?)</script>',html,re.S)[1])
         self.assertEqual(data['base'],300)
         self.assertEqual(len(data['weekly']),6)

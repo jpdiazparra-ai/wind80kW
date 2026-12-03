@@ -23,13 +23,16 @@ view.render_project_flow(0)
         self.assertIn('P80',args['risk'])
         self.assertIn('Despiece de compras',args['purchases'])
         self.assertIn('Gantt técnico del proyecto',args['gantt'])
+        self.assertIn('ENSAMBLE TURBINA 80KW 03-12-26.IFC',args['turbine'])
+        first=json.loads(app.get('component_instance')[0].proto.json_args)['html']
+        self.assertIn('id="model-meta"',first)
         flow=json.loads(re.search(r'<script type="application/json" id="flow-data">(.*?)</script>',args['flow'],re.S)[1])
         purchases=json.loads(re.search(r'<script type="application/json" id="purchase-data">(.*?)</script>',args['purchases'],re.S)[1])
         self.assertEqual(flow['reportChannel'],args['channel'])
         self.assertEqual(purchases['reportChannel'],args['channel'])
         self.assertEqual(flow['simulation']['confidence'],80)
         self.assertGreater(flow['simulation']['proposed'],flow['base'])
-        for section in ['investment','gantt','simulation','purchases','parameters']:
+        for section in ['turbine','investment','gantt','simulation','purchases','parameters']:
             self.assertIn('id="'+section+'"',args['template'])
         app.button_group(key='project_flow_risk_method').set_value(['Monte Carlo'])
         app.selectbox(key='project_flow_monte_carlo_confidence').set_value(90)
