@@ -1,4 +1,4 @@
-"""Ten-page vector technical report from the same published data and applied models."""
+"""Fifteen-page engineering report with narrative, schedule and procurement analysis."""
 from datetime import datetime
 from html import escape
 from io import BytesIO
@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 import reportlab
+from project_gantt_view import gantt_activities
+from project_procurement import procurement_summary
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape,A4
@@ -71,7 +73,7 @@ class Report:
         for name,file in [('Tech','Vera.ttf'),('TechBold','VeraBd.ttf')]:
             if name not in pdfmetrics.getRegisteredFontNames():pdfmetrics.registerFont(TTFont(name,str(fonts/file)))
         self.buffer=BytesIO();self.w,self.h=landscape(A4);self.c=canvas.Canvas(self.buffer,pagesize=(self.w,self.h),pageCompression=1)
-        self.c.setTitle('Informe técnico de flujo de caja · Proyecto V80 · 10 páginas');self.c.setAuthor('Axial Energy');self.fetched=fetched;self.page_number=0
+        self.c.setTitle('Informe técnico de flujo de caja · Proyecto V80 · 15 páginas');self.c.setAuthor('Axial Energy');self.fetched=fetched;self.page_number=0
     def text(self,x,y,text,size=9,color=INK,bold=False):
         self.c.setFillColor(colors.HexColor(color));self.c.setFont('TechBold' if bold else 'Tech',size);self.c.drawString(x,y,safe(text))
     def right(self,x,y,text,size=9,color=INK,bold=False):
@@ -82,7 +84,7 @@ class Report:
         p=Paragraph(escape(safe(text)).replace('\n','<br/>'),ParagraphStyle('body',fontName='Tech',fontSize=size,leading=size*1.55,textColor=colors.HexColor(color)))
         _,h=p.wrap(w,1000);p.drawOn(self.c,x,y-h);return y-h
     def page(self,title,subtitle):
-        self.page_number+=1;self.rect(0,self.h-5,self.w,5,GREEN)
+        self.page_number+=1;self.c.bookmarkPage('page'+str(self.page_number));self.c.addOutlineEntry(title,'page'+str(self.page_number),level=0);self.rect(0,self.h-5,self.w,5,GREEN)
         self.text(32,self.h-30,'AXIAL ENERGY  /  INGENIERÍA Y PLANIFICACIÓN  /  V80',8,GRAY,True)
         self.right(self.w-32,self.h-30,f'REGISTRO TÉCNICO · {self.page_number:02d}',8,GRAY)
         self.text(32,self.h-61,title,23,INK,True);self.para(32,self.h-73,self.w-64,subtitle,8)
@@ -90,7 +92,7 @@ class Report:
         return self.h-127
     def end(self):
         self.rule(32,34,self.w-64);self.text(32,20,'CORTE PUBLICADO: '+self.fetched,7,GRAY)
-        self.right(self.w-32,20,f'FLUJO DE CAJA · V80  |  {self.page_number:02d} / 10',7,GRAY)
+        self.right(self.w-32,20,f'FLUJO DE CAJA · V80  |  {self.page_number:02d} / 15',7,GRAY)
         self.c.showPage()
     def kpis(self,y,cards):
         width=(self.w-64)/len(cards)
@@ -147,8 +149,34 @@ class Report:
                 if len(xvals)<=10:self.text(x+51+j*cw,y+25+i*ch+ch/2-3,num(value/1000,1),7,'#ffffff' if t>.55 else INK)
         for j,v in enumerate(xvals):self.text(x+48+j*cw,y+11,safe(v),7,GRAY)
         for i,v in enumerate(yvals):self.right(x+40,y+25+i*ch+ch/2-3,safe(v),7,GRAY)
+    def gantt(self,x,y,w,h,activities):
+        valid=[a for a in activities if a.get('dated')]
+        if not valid:self.para(x,y+h,w,'No hay actividades con fechas válidas en los filtros del Gantt.');return
+        groups={}
+        for a in valid:groups.setdefault(a.get('category') or 'Sin categoría',[]).append(a)
+        groups=sorted(groups.items(),key=lambda pair:min(a['start'] for a in pair[1]))
+        start=min(pd.Timestamp(a['start']) for a in valid)-pd.Timedelta(days=5);end=max(pd.Timestamp(a['end']) for a in valid)+pd.Timedelta(days=8)
+        left=x+179;right=x+w-10;bottom=y+40;top=y+h-18;span=max((end-start).total_seconds(),86400)
+        xx=lambda d:left+(pd.Timestamp(d)-start).total_seconds()/span*(right-left)
+        ticks=pd.date_range(start.to_period('M').start_time,end,freq='MS')
+        for d in ticks:
+            if d<start:continue
+            pos=xx(d);self.c.setStrokeColor(colors.HexColor(LINE));self.c.setLineWidth(.5);self.c.line(pos,bottom,pos,top)
+            self.text(pos+2,top+7,month(d),6.5,GRAY)
+        rh=(top-bottom)/max(len(groups),1)
+        for i,(name,items) in enumerate(groups):
+            yy=top-(i+1)*rh+rh*.2;first=min(a['start'] for a in items);last=max(a['end'] for a in items)
+            self.text(x,yy+rh*.25,name[:29],7.8,INK,True);self.right(left-8,yy+rh*.25,str(len(items)),7,GRAY)
+            self.rect(xx(first),yy,max(3,xx(pd.Timestamp(last)+pd.Timedelta(days=1))-xx(first)),rh*.62,'#e1ede7')
+            for a in items:
+                if a.get('milestone'):
+                    mx=xx(a['end']);my=yy+rh*.3;self.c.setFillColor(colors.HexColor(BLUE));path=self.c.beginPath();path.moveTo(mx,my+3);path.lineTo(mx+3,my);path.lineTo(mx,my-3);path.lineTo(mx-3,my);path.close();self.c.drawPath(path,fill=1,stroke=0)
+                else:self.rect(xx(a['start']),yy+rh*.22,max(2,xx(pd.Timestamp(a['end'])+pd.Timedelta(days=1))-xx(a['start'])),max(2,rh*.12),GREEN)
+            self.rule(x,yy-3,w,'#eef2f3')
+        self.text(x,y+12,'CATEGORÍA / N° ACTIVIDADES · BANDA: INTERVALO TOTAL · TRAZOS: ACTIVIDADES · ROMBO: HITO AL TÉRMINO',6.5,GRAY)
+
     def finish(self):
-        if self.page_number!=10:raise ValueError('El informe técnico requiere exactamente 10 páginas.')
+        if self.page_number!=15:raise ValueError('El informe técnico requiere exactamente 15 páginas.')
         self.c.save();return self.buffer.getvalue()
 
 def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
@@ -156,12 +184,57 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
     model=prepare_report(data,states);w=model['weekly'];m=model['monthly'];cat=model['categories'];acts=model['activities'];purchases=model['purchases'];r=monte['result'];factor=1 if currency=='USD' else 1/fx
     report=Report(data.get('fetched','Sin fecha de consulta'));R=report;W=R.w-64;weekly=w.groupby('date').amount.sum().sort_index();monthly=m.groupby('date').amount.sum().sort_index();total=model['base'];proposal=r['proposed']*factor;reserve=r['reserve']*factor
     scope=model['scope'];generated=datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M:%S')
+    # 01 — Editorial cover, with full-horizon funding distinguished from filters.
+    R.page_number+=1;R.c.bookmarkPage('page1');R.c.addOutlineEntry('Portada','page1',level=0)
+    R.rect(0,0,10,R.h,GREEN);R.rect(R.w-205,0,205,R.h,'#f0f5f3')
+    R.text(40,R.h-45,'AXIAL ENERGY  /  PROYECTO V80',10,GRAY,True)
+    R.text(40,R.h-113,'Plan de inversión',36,INK,True);R.text(40,R.h-157,'y desarrollo técnico',32,INK,True)
+    R.para(42,R.h-181,535,'Turbina eólica de 80 kW · Ingeniería, programación financiera y abastecimiento',15,BLUE)
+    R.rule(42,R.h-253,520,GREEN)
+    R.text(42,R.h-282,'CAPITAL A SOLICITAR · HORIZONTE COMPLETO',9,GRAY,True)
+    R.text(42,R.h-326,money(proposal),33,INK,True)
+    R.para(42,R.h-344,510,'Monte Carlo · P'+str(int(r['confidence']))+' · '+monte.get('preset','Referencia')+' · Base sin contingencia: '+money(r['base']*factor),10)
+    R.para(42,167,520,'Documento técnico para revisar la secuencia de desarrollo, programar sus desembolsos y transparentar los supuestos del capital requerido. Presenta datos publicados y escenarios; no registra gasto ejecutado.',11)
+    R.text(R.w-180,R.h-115,'80 kW',32,INK,True);R.para(R.w-180,R.h-142,150,'PLANIFICACIÓN\nINGENIERÍA\nABASTECIMIENTO',10,GRAY)
+    R.para(R.w-180,270,145,'Fecha de emisión\n'+generated+'\n\nEstructura\n15 páginas técnicas\n\nFuente\nGantt + Flujo semanal\nDespiece de compras\nParámetros',9)
+    R.end()
+    # 02 — Clickable, stable index mapped to the actual page order.
+    y=R.page('Índice del informe','Navegación técnica · selecciona una fila del índice para ir a la página correspondiente')
+    sections=[('01','Portada y capital requerido'),('02','Índice'),('03','Introducción y objetivos del desarrollo'),('04','Resumen de inversión y flujo de caja'),('05','Gantt y secuencia técnica'),('06','Programación semanal de desembolsos'),('07','Consolidación mensual'),('08','Estructura por categoría'),('09','Detalle de actividades Gantt'),('10','Monte Carlo y capital del horizonte'),('11','Escenarios y sensibilidad'),('12','Compras por origen y proveedores'),('13','Despiece de compras · primera parte'),('14','Despiece de compras · segunda parte'),('15','Parámetros, alcance y controles')]
+    R.table(32,y,W,['Página','Contenido'],sections,[.6,6],rowh=18,font=9)
+    for i in range(len(sections)):R.c.linkRect('', 'page'+str(i+1),(32,y-22-(i+1)*18,R.w-32,y-22-i*18),relative=0,thickness=0)
+    R.para(32,123,W,'Alcance del flujo: '+scope+'. El Gantt y las compras conservan sus propios filtros capturados. Las simulaciones mantienen el horizonte completo y los últimos supuestos aplicados.',8)
+    R.end()
+    # 03 — Explain the actual development and decisions without invented targets.
+    y=R.page('Introducción y objetivos del desarrollo','Unir la planificación técnica, el flujo financiero y el abastecimiento en una misma lectura verificable')
+    left=32;right=444;cw=365
+    R.text(left,y,'CONTEXTO DEL PROYECTO',10,INK,True)
+    yy=R.para(left,y-18,cw,'El desarrollo de la turbina de 80 kW articula actividades de ingeniería, compras, fabricación, integración y puesta en marcha. Cada frente requiere una secuencia temporal y recursos que deben estar disponibles antes de ejecutar sus compromisos.',10)-20
+    R.text(left,yy,'QUÉ BUSCAMOS CON ESTE DESARROLLO',10,INK,True)
+    yy=R.para(left,yy-18,cw,'Convertir las actividades publicadas en un plan de trabajo trazable: reconocer qué se requiere, cuándo debe ocurrir y cuánto capital demanda cada etapa. La finalidad es sustentar la preparación y revisión del proyecto, no prometer rendimientos o estados de validación que la fuente no informa.',10)-20
+    R.text(left,yy,'ALCANCE DEL DOCUMENTO',10,INK,True)
+    R.para(left,yy-18,cw,'Programación Gantt, desembolsos semanales y mensuales, composición de costos, escenarios de inversión y registro de adquisiciones. Se mantienen las fechas, unidades, IDs y referencias publicadas, junto con sus controles de conciliación.',10)
+    objectives=[('01','Planificar la secuencia técnica','Leer categorías, actividades, responsables, predecesoras y fechas para coordinar los frentes de trabajo.'),('02','Dimensionar el capital','Relacionar los desembolsos con el horizonte de ejecución y hacer explícita la reserva de los escenarios.'),('03','Preparar el abastecimiento','Distinguir compras importadas, nacionales y otros orígenes; revisar proveedores, plazos y concentración.'),('04','Revisar decisiones y brechas','Contrastar la base con escenarios y señalar diferencias o datos pendientes sin convertirlos en hechos.')]
+    yy=y
+    for ident,title,body in objectives:
+        R.rect(right,yy-58,365,58,PALE);R.text(right+12,yy-20,ident,14,GREEN,True);R.text(right+44,yy-19,title,10,INK,True);R.para(right+44,yy-27,303,body,8);yy-=75
+    R.para(32,75,W,'Criterio de seguimiento: un pago programado no acredita avance físico, recepción de compras ni cierre de una actividad. El informe muestra programación y escenarios; las evidencias de ejecución deben registrarse y validarse en su fuente.',8)
+    R.end()
     # 01 — Exact scope, funding distinction and audit flags.
     y=R.page('Plan técnico de inversión y flujo de caja','PROYECTO EÓLICO 80 kW · Desembolsos planificados, no aportes recibidos ni ejecución real · USD netos sin IVA')
     y=R.kpis(y,[('Flujo del alcance',money(total),scope),('Capital del horizonte',money(proposal),f"Monte Carlo · P{int(r['confidence'])} · horizonte completo"),('Reserva sobre la base',money(reserve),'No se suma nuevamente a la contingencia'),('Horizonte publicado',str(data['weekly'].date.nunique())+' semanas',when(data['weekly'].date.min())+' a '+when(data['weekly'].date.max()))])
     R.chart(32,y-207,W,205,w);y-=228
     R.para(32,y,W,'Base de cálculo: importes semanales publicados por categoría. Los totales y las categorías de este PDF siguen los filtros del gráfico capturados al descargar. El capital Monte Carlo y los cuatro modelos corresponden al horizonte completo, con sus últimos supuestos aplicados.',9)
     R.para(32,y-43,W,'Integridad: '+str(len(data.get('issues',[])))+' observaciones de flujo; '+str(len(data.get('detail_issues',[])))+' de Gantt; '+str(len(data.get('purchase_issues',[])))+' de compras. Documento generado '+generated+'.',8)
+    R.end()
+    # 05 — Schedule immediately after the investment summary.
+    y=R.page('Gantt y secuencia técnica del proyecto','Intervalos publicados · filtros del Gantt capturados al descargar · vista impresa consolidada por categoría')
+    gantt=gantt_activities(data,states.get('gantt') or {});dated=[a for a in gantt if a['dated']]
+    first=min((a['start'] for a in dated),default=None);last=max((a['end'] for a in dated),default=None)
+    y=R.kpis(y,[('Actividades del Gantt',str(len(gantt)),str(len(dated))+' con intervalo válido'),('Primer inicio',when(first),'Fecha programada de la fuente'),('Último término',when(last),'Puede superar el horizonte de pagos'),('Hitos declarados',str(sum(a['milestone'] for a in dated)),'Duración cero o actividad identificada como hito')])
+    R.gantt(32,y-265,W,255,gantt)
+    R.para(32,87,W,'Las bandas representan el intervalo entre el primer inicio y el último término de cada categoría; los trazos internos corresponden a actividades. No implican ocupación continua, avance real ni ruta crítica. El detalle completo y los filtros permanecen disponibles en el Gantt interactivo.',8)
+    R.para(32,53,W,'Diferencia de alcance: este gráfico refleja los filtros propios del Gantt. Los importes del resumen anterior conservan los filtros del flujo; el capital Monte Carlo corresponde al horizonte completo.',7)
     R.end()
     # 02 — Every week, not just the major payments.
     y=R.page('Programación semanal de desembolsos',scope+' · Fecha = inicio de la semana publicada · acumulado aritmético del alcance')
@@ -217,6 +290,20 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
     sb=cfg['Sensibilidad Sobol'];ss=sb['settings'];detail='Sobol: '+sb['preset']+' · N='+str(sb['samples'])+' · P'+str(sb['confidence'])+'. Sobrecosto '+ '/'.join(num(v) for v in ss.overrun)+' %; imprevisto '+ '/'.join(num(v) for v in ss.incident)+' %; probabilidades '+num(ss.incident_probability)+' / '+num(ss.delay_probability)+' %; retraso máximo '+str(ss.max_delay)+' meses, costo '+num(ss.delay_cost)+' %/mes.'
     R.para(480,yy,325,detail,8)
     R.para(32,65,W,'Los valores del mapa son inversión total condicional, no reserva adicional. Los rangos y costos exploratorios no están calibrados con una base histórica. Referencias del mapa: costo por mes '+num(maps['delay_cost'])+' %, imprevisto '+num(maps['incident'])+' %.',7.5)
+    R.end()
+    # 12 — Origin counts and supplier exposure, without inferring country or orders.
+    y=R.page('Abastecimiento · origen y proveedores','Líneas de compra del registro filtrado · importación, suministro nacional y otros orígenes se conservan según la fuente')
+    procurement=procurement_summary(purchases);total_buy=procurement['total']
+    y=R.kpis(y,[('Compras del alcance',str(procurement['count'])+' líneas',money(total_buy)),('Líneas importadas',str(procurement['imported']['count']),money(procurement['imported']['amount'])),('Líneas nacionales',str(procurement['national']['count']),money(procurement['national']['amount'])),('Proveedor por confirmar',str(procurement['pendingCount'])+' líneas',str(procurement['supplierCount'])+' referencias de proveedor')])
+    orig=[[r['label'],str(r['count']),money(r['amount']),num(r['amount']/total_buy*100)+' %' if total_buy else '—'] for r in procurement['origins']]
+    origin_bottom=R.table(32,y,385,['Origen publicado','Líneas','Importe USD','% costo'],orig[:5],[1.5,.5,1.2,.7],{1,2,3},rowh=19,font=8)
+    txt='Plazo máximo informado: '+(num(procurement['maxLead'],1)+' semanas' if procurement['maxLead'] is not None else 'sin dato')+'. '+str(procurement['knownLead'])+' de '+str(procurement['count'])+' líneas con plazo. Las tres mayores referencias de proveedor concentran '+num(procurement['topThreeShare']*100)+' % del costo seleccionado.'
+    R.para(445,y,360,txt,9)
+    R.para(445,y-65,360,'Se cuentan líneas del despiece, no piezas, kg o HH agregadas. '+str(procurement['otherCount'])+' líneas corresponden a otros orígenes. Nacional incluye etiquetas Chile o Nacional; la tabla conserva el origen original. La referencia de proveedor no acredita una orden emitida.',8)
+    sy=min(origin_bottom,y-116)-16
+    top=procurement['suppliers'][:10];supplier_rows=[[r['label'],str(r['count']),money(r['amount']),num(r['amount']/total_buy*100)+' %' if total_buy else '—',num(r['maxLead'],1) if r['maxLead'] is not None else 'Sin dato','Por confirmar' if r['pending'] else 'Referencia publicada'] for r in top]
+    R.table(32,sy,W,['Proveedor / referencia','Líneas','Importe USD','% costo','Máx. sem','Condición del texto'],supplier_rows,[2.6,.5,1.1,.7,.6,1.5],{1,2,3,4},rowh=14,font=7.6)
+    R.para(32,61,W,'Se muestran '+str(len(top))+' de '+str(procurement['supplierCount'])+' referencias, ordenadas por importe. Las menciones «por definir» o «a confirmar» se identifican como pendientes; los demás nombres se presentan como referencias, no como proveedores homologados. Los costos de compra ya están incluidos en el presupuesto.',7.5)
     R.end()
     # 08–09 — All 47 current purchase rows, original quantities and supplier references.
     shown=purchases[:60];half=math.ceil(len(shown)/2);purchase_total=sum(row['total'] for row in purchases if finite(row.get('total')))

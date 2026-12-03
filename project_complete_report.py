@@ -12,7 +12,7 @@ def complete_report_component():
     return components.declare_component('project_complete_report',path=str(Path(__file__).with_name('assets')/'project_complete_component'))
 
 
-def render_complete_download(flow_html,risk_html,purchases_html,channel,parameters_html=None,pdf_context=None):
+def render_complete_download(flow_html,risk_html,purchases_html,channel,parameters_html=None,pdf_context=None,gantt_html=None):
     template=Path(__file__).with_name('assets').joinpath('project_complete_report.html').read_text()
     st.html('''<style>
     .st-key-project_complete_floating_download{position:fixed!important;right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;width:360px!important;height:auto!important;padding:0!important}
@@ -27,7 +27,7 @@ def render_complete_download(flow_html,risk_html,purchases_html,channel,paramete
     response=st.session_state.get(response_key)
     with st.container(key='project_complete_floating_download'):
         event=complete_report_component()(flow=flow_html,risk=risk_html,purchases=purchases_html,parameters=parameters_html,
-            channel=channel,template=template,pdfEnabled=bool(pdf_context and pdf_context.get('monte')),
+            channel=channel,template=template,gantt=gantt_html,pdfEnabled=bool(pdf_context and pdf_context.get('monte')),
             pdfResult=response,key='project_complete_report_export',default=None)
     if pdf_context:st.session_state[context_key]=pdf_context
     if isinstance(event,dict) and event.get('type')=='pdf-request' and event.get('requestId') and event['requestId']!=(response or {}).get('requestId'):

@@ -22,15 +22,22 @@ class TechnicalPdfTests(unittest.TestCase):
         report=prepare_report(data,{'purchases':{'search':'generador','supplier':'Proveedor A','origin':'Importado'}})
         self.assertEqual([r['id'] for r in report['purchases']],['D-01'])
         self.assertEqual(data['purchases'][0]['total'],100.)
-    def test_pdf_has_exactly_ten_pages_and_applied_plan_reconciles(self):
+    def test_pdf_has_exactly_fifteen_pages_and_applied_plan_reconciles(self):
         data=fixture_flow();configs=resolved_inputs({});configs['Monte Carlo']['samples']=1000;configs['Sensibilidad Sobol']['samples']=512
         bundle=run_all(project_simulation_cash(data),configs);result=bundle['results']['Monte Carlo'];monte={'result':result,'preset':'Referencia'}
         self.assertAlmostEqual(result['monthly']['Inversión propuesta'].sum(),result['proposed'])
         pdf=build_project_pdf(data,{'flow':{'mode':'weekly'}},monte,bundle)
         self.assertTrue(pdf.startswith(b'%PDF-'))
-        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),10)
+        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),15)
         with self.assertRaisesRegex(ValueError,'Moneda'):
             build_project_pdf(data,{},monte,bundle,'CLP',0)
+
+    def test_report_gantt_filters_are_independent_of_cash_filters(self):
+        from project_gantt_view import gantt_activities
+        data={'activities':[dict(id='G-01',label='Gestión',category='Gestión',owner='A',start='2026-11-30',end='2027-12-31',duration=57),dict(id='I-01',label='Ingeniería',category='Ingeniería',owner='B',start='2027-01-01',end='2027-01-30',duration=4)]}
+        filtered=gantt_activities(data,{'category':'Gestión'})
+        self.assertEqual([r['id'] for r in filtered],['G-01'])
+        self.assertEqual(filtered[0]['end'],'2027-12-31')
 
     def test_component_request_generates_a_download_response_without_a_rerun_loop(self):
         source="""
@@ -52,6 +59,6 @@ view.render_complete_download('flow','risk',None,'test-channel',pdf_context=cont
         self.assertEqual(response['requestId'],'technical-request')
         self.assertNotIn('error',response)
         pdf=base64.b64decode(response['data'])
-        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),10)
+        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),15)
 
 if __name__=='__main__':unittest.main()

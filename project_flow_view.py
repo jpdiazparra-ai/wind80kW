@@ -63,6 +63,8 @@ def render_project_flow(refresh_nonce=0):
     if data['issues']:st.warning('Revisar conciliación de la publicación: '+' · '.join(data['issues']))
     channel=st.session_state.setdefault('project_full_report_channel',uuid4().hex)
     flow_slot=st.container()
+    from project_gantt_view import render_project_gantt
+    gantt_html=render_project_gantt(data,report_channel=channel)
     from project_risk_view import render_project_simulations
     try:cash=project_simulation_cash(data,currency_code(),exchange_rate())
     except ValueError as exc:st.info('No se pudieron preparar las simulaciones: '+str(exc));return
@@ -85,4 +87,4 @@ def render_project_flow(refresh_nonce=0):
     from capital_risk_summary import resolved_inputs
     from project_risk_view import saved_project_inputs
     pdf_context=dict(data=data,cash=cash,configs=resolved_inputs(saved_project_inputs()),monte=risk_data,currency=currency_code(),fx=exchange_rate())
-    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context)
+    render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context,gantt_html=gantt_html)
