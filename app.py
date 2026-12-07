@@ -189,67 +189,7 @@ def render_inputs_main_hero() -> None:
     )
 
 
-def render_dashboard_primary_navigation(
-    cards: list[tuple[str, str, str, str]], selected: str | None,
-    on_select, key_prefix: str,
-    heading: str = "Selecciona un área de análisis",
-    description: str = "Explora las dimensiones técnicas, de ejecución y financieras del proyecto.",
-    variant: str = "primary", card_values: dict[str, str] | None = None,
-    card_tags: dict[str, list[str]] | None = None,
-) -> None:
-    icon_paths = [
-        '<path d="M9 3v6l-4 8a3 3 0 0 0 2.7 4h8.6a3 3 0 0 0 2.7-4l-4-8V3M8 3h8M8 14h8"/>',
-        '<path d="M4 20h16M6 16v-5M12 16V7M18 16V3"/><path d="m4 8 6-4 5 2 5-5"/>',
-        '<path d="M4 19h16M5 15l5-5 4 2 6-8M15 4h5v5"/>',
-    ]
-    tags_by_value = {
-        "estado_actual": ["Ingeniería", "Madurez tecnológica"],
-        "escalamiento": ["Financiamiento", "Ejecución"],
-        "valorizacion": ["Proyecciones", "Valorización"],
-        "capital_brecha": ["Necesidades de capital", "Brecha TRL 9"],
-        "cronograma_hitos": ["Cronograma", "Industrialización"],
-        "valor_financiero": ["Flujos de caja", "Evaluación financiera"],
-        "contexto": ["Tecnología", "Desarrollo técnico"],
-        "financiero": ["Inversión ejecutada", "Piloto 10 kW"],
-        "control_fondos": ["Necesidades de capital", "Brecha TRL 9"],
-        "vista_integrada": ["Cronograma", "Industrialización"],
-        "control_cost": ["Seguimiento PMO", "Control de costos"],
-        "opcion_analisis": ["Gestión del proyecto", "Capital · Ejecución · Valor"],
-        "costo_ejecutado": ["Inversión ejecutada"],
-        "capacidades_externas": ["Capacidades complementarias"],
-        "know_how_fw": ["Conocimiento técnico"],
-        "evaluación financiera 10kW": ["Modelo 10 kW", "Flujos de caja"],
-        "evaluación financiera 80kW": ["Modelo 80 kW", "Flujos de caja"],
-        "Evaluación financiera 10kw+80kw": ["Modelo consolidado", "10 kW + 80 kW"],
-    }
-    navigation_key = "dashboard_primary_navigation" if variant == "primary" else f"dashboard_subnavigation_{key_prefix}"
-    with st.container(key=navigation_key):
-        st.html(
-            f'<div class="home-nav-heading"><div><h2>{html.escape(heading)}</h2>'
-            f'<p>{html.escape(description)}</p></div>'
-            f'<span class="home-nav-count">{len(cards):02d} {"ÁREAS" if variant == "primary" else "VISTAS"}</span></div>'
-        )
-        columns = st.columns(len(cards), gap="medium")
-        for index, (value, label, title, description) in enumerate(cards):
-            active = selected == value
-            with columns[index]:
-                with st.container(border=True, key=f"dashboard_entry_{key_prefix}_{index}"):
-                    icon = icon_paths[index % len(icon_paths)]
-                    tags = "".join(f"<span>{html.escape(tag)}</span>" for tag in (card_tags or {}).get(value, tags_by_value.get(value, [])))
-                    amount_html = f'<div class="home-nav-financial-value">{html.escape(card_values[value])}</div>' if card_values and value in card_values else ""
-                    st.html(
-                        f'<article class="home-nav-entry{" is-active" if active else ""}" aria-current="{"page" if active else "false"}">'
-                        '<div class="home-nav-top"><span class="home-nav-icon" aria-hidden="true">'
-                        f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{icon}</svg>'
-                        f'</span><span class="home-nav-sequence">{index + 1:02d}</span></div>'
-                        f'<div class="home-nav-label">{html.escape(label)}</div><h3>{html.escape(title)}</h3>'
-                        f'{amount_html}<p class="home-nav-description">{html.escape(description)}</p><div class="home-nav-tags">{tags}</div></article>'
-                    )
-                    st.button(
-                        "Vista seleccionada" if active else ("Explorar bloque →" if variant == "primary" else "Explorar vista →"),
-                        key=f"{key_prefix}_{index}", use_container_width=True,
-                        type="primary" if active else "secondary", on_click=on_select, args=(value,),
-                    )
+from dashboard_navigation import render_dashboard_primary_navigation
 
 
 DASHBOARD_FINANCIERO_CSV_URL_DEFAULT = (
@@ -27806,7 +27746,7 @@ st.button(
     args=(False,),
 )
 st.sidebar.radio(
-    "Moneda · Ingeniería de Proyecto y Evaluación Financiera",
+    "Moneda · Proyecto, capital y rentabilidad",
     ["USD", "CLP"], horizontal=True, key="option4_currency",
     help="Convierte los importes del Bloque 2 con el tipo de cambio CLP/USD indicado en este panel.",
 )
@@ -31060,8 +31000,8 @@ def render_input_thousands_hint(value: float | int, prefix: str = ""):
 # NAVEGACIÓN PRINCIPAL
 # =========================
 input_cards = [
-    ("estado_actual", "01 · Ingeniería y Validación Tecnológica"),
-    ("opcion_analisis", "02 · Ingeniería de Proyecto y Evaluación Financiera"),
+    ("estado_actual", "01 · Tecnología, piloto y validación"),
+    ("opcion_analisis", "02 · Proyecto, capital y rentabilidad"),
 ]
 BLOQUE3_ONLY_MODE = os.environ.get("BLOQUE3_ONLY") == "1"
 CAPEX10_BLOQUE3_ONLY_MODE = os.environ.get("CAPEX10_BLOQUE3_ONLY") == "1"
@@ -31298,8 +31238,8 @@ if FOCUSED_ACCESS_MODE:
 else:
     render_dashboard_primary_navigation(
         [
-            ("estado_actual", "BLOQUE 1", "Ingeniería y Validación Tecnológica", "Desarrollo del activo tecnológico, evidencia del piloto e inversión ejecutada para sustentar la madurez de la tecnología."),
-            ("opcion_analisis", "BLOQUE 2", "Ingeniería de Proyecto y Evaluación Financiera", "Estrategia de capital, ejecución técnica, control de costos y casos de inversión de las turbinas de 10 y 80 kW."),
+            ("estado_actual", "BLOQUE 1", "Tecnología, piloto y validación", "Revisa el desarrollo técnico, las evidencias del piloto, la inversión ejecutada y las brechas de madurez."),
+            ("opcion_analisis", "BLOQUE 2", "Proyecto, capital y rentabilidad", "Consulta presupuesto, caja, cronograma, compras y control de costos; evalúa inversión, socios y resultados de 10 y 80 kW."),
         ],
         st.session_state.get("inputs_bloque_sel"), _set_inputs_bloque, "inputs_nav",
     )
@@ -31321,7 +31261,7 @@ if selected_input_block:
 
 input_block_copy = {
     "estado_actual": (
-        "01 · Ingeniería y Validación Tecnológica",
+        "01 · Tecnología, piloto y validación",
         "Aquí consolidaremos el diagnóstico base del proyecto: situación actual, hitos alcanzados, brechas técnicas y supuestos iniciales del modelo.",
     ),
     "escalamiento": (
@@ -31354,7 +31294,7 @@ if CAPEX10_BLOQUE3_ONLY_MODE:
             "EERR consolidado, flujos operacionales e indicadores de evaluación para el escalamiento comercial.",
         ),
     ]
-    focused_cards.append(("opcion_analisis", "BLOQUE 2", "Ingeniería de Proyecto y Evaluación Financiera", "Estrategia de capital, ejecución técnica, control de costos y casos de inversión de las turbinas de 10 y 80 kW."))
+    focused_cards.append(("opcion_analisis", "BLOQUE 2", "Proyecto, capital y rentabilidad", "Consulta presupuesto, caja, cronograma, compras y control de costos; evalúa inversión, socios y resultados de 10 y 80 kW."))
     render_dashboard_primary_navigation(
         focused_cards, st.session_state.get("focused_access_section"),
         _set_focused_access_section, "focused_access_section",

@@ -1,0 +1,32 @@
+/* Shared navigation: content first, with a compact technical editorial style. */
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]){--nav-ink:#262a2d;--nav-copper:#936747;margin:8px 0 22px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-heading h2{font-size:21px!important;color:#262a2d!important;letter-spacing:-.4px;margin:0;padding:0}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-heading p{font-size:12px;color:#67747c;line-height:1.65;margin:6px 0 0}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-count{font:10px ui-monospace,monospace;letter-spacing:1px;color:#7b858c;padding:8px 0;white-space:nowrap}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) [class*="st-key-dashboard_entry_"]{padding:18px!important;background:#fff!important;border:1px solid #dce1e4!important;border-radius:10px!important;box-shadow:0 4px 16px #262a2d05!important;transition:border-color .15s,box-shadow .15s}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) [class*="st-key-dashboard_entry_"]:has(.home-nav-entry.is-active){background:#faf8f4!important;border-color:#aa8970!important;box-shadow:inset 0 3px #936747,0 4px 16px #262a2d05!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) [class*="st-key-dashboard_entry_"]:has(button:hover){border-color:#936747!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) [class*="st-key-dashboard_entry_"] [data-testid="stVerticalBlock"]{gap:8px!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-top{display:flex;align-items:center;justify-content:space-between;min-height:28px;margin-bottom:12px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-label{font:600 9px system-ui,sans-serif;letter-spacing:1.3px;color:#6e777d;margin:0}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-sequence{font:400 28px ui-monospace,monospace;color:#a68b74;letter-spacing:-1px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-entry h3{font-size:19px!important;line-height:1.3!important;letter-spacing:-.35px!important;color:#262a2d!important;margin:0!important;padding:0!important;min-height:50px;overflow-wrap:normal}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-description{font-size:12px;color:#66747c;line-height:1.6;margin:10px 0 16px;min-height:76px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-outcome-label{font-size:8px;letter-spacing:1px;color:#8c7770;font-weight:700;border-top:1px solid #e5e3df;padding-top:13px;margin:0 0 9px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-outcomes{list-style:none;padding:0;margin:0;min-height:79px;display:grid;gap:7px;align-content:start}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-outcomes li{font-size:11px;line-height:1.5;color:#485963;padding:0 0 0 11px;position:relative}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-outcomes li:before{content:'';width:3px;height:3px;background:#936747;position:absolute;left:0;top:7px}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-status{font-size:9px;color:#829098;margin:13px 0 1px;line-height:1.5}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .is-active .home-nav-status{color:#936747;font-weight:650}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) button[kind]{min-height:36px;margin:0;padding:7px 10px;border-radius:5px!important;box-shadow:none!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) button[kind] p{font-size:11px!important;line-height:1.5!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) button[kind="secondary"]{color:#364a55!important;border:1px solid #d5dce0!important;background:#f8fafb!important}
+:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) button[kind="primary"]{background:#303c43!important;border:1px solid #303c43!important;color:#fff!important}
+.st-key-dashboard_primary_navigation .home-nav-entry h3{min-height:0;font-size:23px!important}
+.st-key-dashboard_primary_navigation .home-nav-description{min-height:0;margin-bottom:13px}
+.st-key-dashboard_primary_navigation .home-nav-outcomes{min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.st-key-dashboard_primary_navigation .home-nav-top{margin-bottom:9px}
+@media(max-width:1200px){[class*="st-key-dashboard_subnavigation_"] [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}[class*="st-key-dashboard_subnavigation_"] [data-testid="stColumn"]{width:100%!important;min-width:0!important}.st-key-dashboard_primary_navigation .home-nav-outcomes{grid-template-columns:1fr;gap:5px}}
+@media(max-width:760px){[class*="st-key-dashboard_subnavigation_"] [data-testid="stHorizontalBlock"]{grid-template-columns:repeat(2,minmax(0,1fr))}.st-key-dashboard_primary_navigation [data-testid="stHorizontalBlock"]{display:grid!important;grid-template-columns:1fr}.st-key-dashboard_primary_navigation [data-testid="stColumn"]{width:100%!important;min-width:0!important}}
+@media(max-width:520px){[class*="st-key-dashboard_subnavigation_"] [data-testid="stHorizontalBlock"]{grid-template-columns:1fr}:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-entry h3{min-height:0;font-size:21px!important}:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-description{min-height:0}:is(.st-key-dashboard_primary_navigation,[class*="st-key-dashboard_subnavigation_"]) .home-nav-outcomes{min-height:0}}
