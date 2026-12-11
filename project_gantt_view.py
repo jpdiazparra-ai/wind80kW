@@ -29,7 +29,8 @@ def build_gantt_html(data,report_channel=None):
     payload=dict(categoryColors=category_palette(),activities=gantt_activities(data),fetched=data.get('fetched',''),issues=data.get('detail_issues',[]),reportChannel=report_channel)
     raw=json.dumps(payload,ensure_ascii=False,allow_nan=False)
     for a,b in [('<','\\u003c'),('>','\\u003e'),('&','\\u0026')]:raw=raw.replace(a,b)
-    return Path(__file__).with_name('assets').joinpath('project_gantt.html').read_text().replace('__GANTT_DATA__',raw).replace('__CATEGORY_HELPERS__',category_helpers())
+    from html_download import style_html_export
+    return style_html_export(Path(__file__).with_name('assets').joinpath('project_gantt.html').read_text().replace('__GANTT_DATA__',raw).replace('__CATEGORY_HELPERS__',category_helpers()))
 
 
 @st.cache_resource

@@ -1,4 +1,4 @@
-"""Render the calendar from its own Costos connection, independently of Plan."""
+"""Current project entry point; retain the independent legacy adapter for reuse."""
 import pandas as pd
 import streamlit as st
 
@@ -16,12 +16,8 @@ def clp_text(value):
 
 def render_direct_calendar(refresh_nonce=0):
     from project_flow_view import render_project_flow
-    current, additional = st.tabs(['Calendario actual · Costos', 'Flujos del proyecto · mensual y semanal'])
-    with current:
-        _render_current_calendar(refresh_nonce)
-    with additional:
-        render_project_flow(refresh_nonce)
-    return current
+    render_project_flow(refresh_nonce)
+
 
 
 def _render_current_calendar(refresh_nonce=0):

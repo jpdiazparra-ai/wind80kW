@@ -1,0 +1,46 @@
+/* Project simulator: compact spacing and controls, without scaling the page. */
+.st-key-project_flow_risk_method_selector{padding:6px 10px;margin:6px 0 5px;border-radius:6px;gap:4px}
+.st-key-project_flow_risk_method_selector [data-testid="stWidgetLabel"]{min-height:0;margin-bottom:3px}
+.st-key-project_flow_risk_method_selector [data-testid="stWidgetLabel"] p{font-size:11px;line-height:1.25;margin:0}
+.st-key-project_flow_risk_method_selector button{min-height:28px;padding:4px 10px;border-radius:4px!important}
+.st-key-project_flow_risk_method_selector button p{font-size:11px;line-height:1.25}
+.st-key-project_flow_risk_method_selector button[kind="segmented_controlActive"]{background:#262a2d;border-color:#262a2d}
+.st-key-project_flow_risk_general_export{padding:8px 10px;margin:0 0 8px;border-radius:6px;gap:4px}
+.st-key-project_flow_risk_general_export [data-testid="stVerticalBlock"]{gap:4px}
+.st-key-project_flow_risk_general_export [data-testid="stMarkdownContainer"] p{font-size:12px;line-height:1.35;margin:0}
+.st-key-project_flow_risk_general_export [data-testid="stCaptionContainer"] p{font-size:11px;line-height:1.4;margin:0}
+.st-key-project_flow_risk_general_export button{min-height:28px;padding:4px 10px;background:#262a2d;border-color:#262a2d;border-radius:4px}
+.st-key-project_flow_risk_general_export button p{font-size:11px;line-height:1.25}
+.st-key-project_flow_monte_carlo{padding:10px 14px;border-radius:6px}
+.st-key-project_flow_monte_carlo_setup,.st-key-project_flow_monte_carlo_setup [data-testid="stVerticalBlock"]{gap:5px}
+.st-key-project_flow_monte_carlo_setup h3{font-size:18px;line-height:1.25;margin:0;padding:0}
+.st-key-project_flow_monte_carlo_setup [data-testid="stCaptionContainer"] p{font-size:11px;line-height:1.4;margin:0}
+.st-key-project_flow_monte_carlo_setup [data-testid="stWidgetLabel"]{min-height:0;margin-bottom:2px}
+.st-key-project_flow_monte_carlo_setup [data-testid="stWidgetLabel"] p{font-size:11px;line-height:1.3;margin:0}
+.st-key-project_flow_monte_carlo_setup [data-testid="stRadio"]{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.st-key-project_flow_monte_carlo_setup [role="radiogroup"]{min-height:28px}
+.st-key-project_flow_monte_carlo_setup [role="radiogroup"] label p{font-size:12px}
+.st-key-project_flow_monte_carlo_setup [data-testid="stForm"]{padding:10px;border-radius:5px}
+.st-key-project_flow_monte_carlo_setup [data-baseweb="input"]{min-height:30px!important;height:30px!important}
+.st-key-project_flow_monte_carlo_setup [data-baseweb="input"] input{font-size:13px;padding-block:4px}
+.st-key-project_flow_monte_carlo_setup [data-baseweb="select"]>div{min-height:30px!important;padding-block:2px!important;font-size:13px}
+.st-key-project_flow_monte_carlo_setup [data-testid="stNumberInput"] button{min-height:28px;height:28px}
+.st-key-project_flow_monte_carlo_setup [data-testid="stFormSubmitButton"] button{min-height:30px;padding:4px 12px;font-size:12px}
+.st-key-project_flow_monte_carlo_setup [data-testid="stFormSubmitButton"] button p{font-size:12px}
+@media(max-width:650px){
+ .st-key-project_flow_risk_method_selector button{min-height:32px}
+ .st-key-project_flow_monte_carlo_setup [data-baseweb="input"]{min-height:34px!important;height:34px!important}
+ .st-key-project_flow_monte_carlo_setup [data-baseweb="select"]>div{min-height:34px!important}
+ .st-key-project_flow_monte_carlo_setup [data-testid="stRadio"]{gap:4px}
+}
+/* Reset Streamlit's negative Markdown offset when removing paragraph margins. */
+.st-key-project_flow_risk_general_export [data-testid="stMarkdownContainer"],
+.st-key-project_flow_risk_general_export [data-testid="stCaptionContainer"],
+.st-key-project_flow_monte_carlo_setup [data-testid="stMarkdownContainer"],
+.st-key-project_flow_monte_carlo_setup [data-testid="stCaptionContainer"]{margin-bottom:0!important}
+.st-key-project_flow_monte_carlo_setup [data-testid="stNumberInputContainer"]{min-height:30px!important;height:30px!important}
+.st-key-project_flow_monte_carlo_setup [data-baseweb="select"]>div{height:36px!important;min-height:36px!important;align-items:center}
+.st-key-project_flow_monte_carlo_setup [data-baseweb="select"]>div>div{padding-top:3px!important;padding-bottom:3px!important;min-height:0!important}
+@media(max-width:650px){
+ .st-key-project_flow_monte_carlo_setup [data-testid="stNumberInputContainer"]{min-height:34px!important;height:34px!important}
+}

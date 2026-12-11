@@ -5,6 +5,7 @@ import re
 
 import plotly.graph_objects as go
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 NAVY = '#244A6C'
 TEAL = '#7FA8A4'
@@ -171,22 +172,22 @@ def render_analytics(document):
     with left:
         st.markdown('#### Precio por potencia nominal')
         st.caption('Fuente: capítulo 5 · referencias con precio USD. Azul: FW; ocre: externos. Pasa el cursor para revisar importe y alcance.')
-        st.plotly_chart(price_figure(data),use_container_width=True,key='market_price_comparison',config={'displaylogo':False})
+        export_plotly_chart(price_figure(data),use_container_width=True,key='market_price_comparison',config={'displaylogo':False})
         st.caption('R&X: distribuidor; GH: OEM por verificar; Greef: kit híbrido 10 kW y oferta vencida. No incluye una normalización de instalación, garantías o logística. Las ofertas sin precio público quedan fuera del gráfico.')
     with right:
         st.markdown('#### Madurez y distancia a la validación')
         st.caption('Fuente: capítulos 3 y 4 · se muestran únicamente los TRL explícitos en el estudio.')
-        st.plotly_chart(maturity_figure(data),use_container_width=True,key='market_maturity_comparison',config={'displaylogo':False})
+        export_plotly_chart(maturity_figure(data),use_container_width=True,key='market_maturity_comparison',config={'displaylogo':False})
         st.caption('FW 10/80 kW: evaluación provisional del estudio. Wind Harvest: declaración del fabricante. Las bases no equivalen a auditorías homogéneas; el resto no recibe un TRL inferido. Los intervalos son rangos publicados, no incertidumbre estadística.')
     left,right=st.columns(2,gap='large')
     with left:
         st.markdown('#### Composición geográfica de la muestra')
         st.caption('Fuente: capítulo 4 · cada fila de fabricante/modelo pesa una referencia; FW no se incluye en este universo externo.')
-        st.plotly_chart(geography_figure(data),use_container_width=True,key='market_geography',config={'displaylogo':False})
+        export_plotly_chart(geography_figure(data),use_container_width=True,key='market_geography',config={'displaylogo':False})
         st.caption('Los porcentajes describen las '+str(data['competitor_count'])+' referencias revisadas. No representan cuota de mercado, ventas, capacidad instalada ni demanda regional. El origen sin verificar permanece visible.')
     with right:
         st.markdown('#### Del costo informado al precio FW')
         st.caption('Fuente: capítulo 5 · concepto de 80 kW; importes históricos del documento, independientes del panel financiero en vivo.')
-        st.plotly_chart(cost_figure(data),use_container_width=True,key='market_cost_bridge',config={'displaylogo':False})
+        export_plotly_chart(cost_figure(data),use_container_width=True,key='market_cost_bridge',config={'displaylogo':False})
         st.caption('Costo informado + OPEX añadido + diferencia aritmética = precio neto. La diferencia no acredita margen final ni gastos cubiertos; depende del alcance y de la validación de la lógica de precio.')
     st.html('<div class="market-actions"><article><span>HOY / PILOTO 10 kW</span><h4>Cerrar la evidencia de operación</h4><p>El estudio sitúa al piloto en TRL 5–6: completar FAT/SAT, curva de potencia medida, disponibilidad y mantenimiento en campo.</p></article><article><span>SIGUIENTE ESCALÓN / 80 kW</span><h4>Convertir el concepto en diseño validado</h4><p>TRL 3–4 provisional: congelar diseño, revisar cargas de forma independiente y ensayar un prototipo integrado antes de prometer desempeño comercial.</p></article><article><span>DECISIÓN COMERCIAL</span><h4>Homologar ofertas y caso de uso</h4><p>Solicitar tres ofertas OEM 80–100 kW y una HAWT, con el mismo alcance. Priorizar telecom y sitios híbridos; comparar AEP y costo total instalado por sitio.</p></article></div>')

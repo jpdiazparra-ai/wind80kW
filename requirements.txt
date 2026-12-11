@@ -27,3 +27,6 @@ matplotlib==3.10.6
 
 # Compatibilidad con NumPy 1.26 y Streamlit 1.47
 pyarrow==19.0.1
+
+# Informe técnico editable de PowerPoint
+python-pptx==1.0.2

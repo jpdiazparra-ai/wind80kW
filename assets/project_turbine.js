@@ -22,5 +22,38 @@ let sized=false;new ResizeObserver(()=>{const rect=$('viewport').getBoundingClie
 const pointers=new Map();let last=null,down=null,pinch=null;$('model').addEventListener('contextmenu',e=>e.preventDefault());$('model').addEventListener('pointerdown',e=>{$('model').setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY};pinch=null});$('model').addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const dx=e.clientX-last.x,dy=e.clientY-last.y;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const[a,b]=[...pointers.values()],distance=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&distance>0)v.distance=Math.max(.1,Math.min(1500,v.distance*pinch/distance));pinch=distance}else if(e.shiftKey||e.buttons===2){const direction=new T.Vector3();v.camera.getWorldDirection(direction);const right=new T.Vector3().crossVectors(direction,v.camera.up).normalize(),up=new T.Vector3().crossVectors(right,direction).normalize(),scale=v.distance/$('viewport').clientHeight;v.target.addScaledVector(right,-dx*scale).addScaledVector(up,dy*scale)}else{v.azimuth-=dx*.008;v.polar=Math.max(.035,Math.min(Math.PI-.035,v.polar+dy*.008))}last={x:e.clientX,y:e.clientY};requestRender()});const release=e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4&&pointers.size===1&&e.button===0)pick(e);pointers.delete(e.pointerId);last=null;down=null;pinch=null;remember()};$('model').addEventListener('pointerup',release);$('model').addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);last=null;down=null;pinch=null});$('model').addEventListener('wheel',e=>{e.preventDefault();v.distance=Math.max(.1,Math.min(1500,v.distance*Math.exp(e.deltaY*.001)));requestRender()},{passive:false});
 }catch(error){$('loading').querySelector('span').textContent='No se pudo abrir la vista 3D';$('loading').querySelector('small').textContent=error.message;$('status').textContent='Revisa la compatibilidad WebGL del navegador';console.error(error)}}
 $('fit').onclick=fit;$('reset').onclick=()=>{View.layer=null;View.product=null;View.azimuth=-.75;View.polar=1.12;clearSelection();$('isolate').checked=false;$('opacity').value=1;$('wire').checked=false;$('rotate').checked=false;$('camera').value='iso';applyStyle();fit()};$('camera').onchange=()=>{const key=$('camera').value;if(key==='iso'){View.azimuth=-.75;View.polar=1.12}else if(key==='front'){View.azimuth=-Math.PI/2;View.polar=Math.PI/2}else if(key==='side'){View.azimuth=0;View.polar=Math.PI/2}else{View.azimuth=0;View.polar=.035}requestRender()};for(const id of ['appearance','isolate','wire'])$(id).onchange=applyStyle;$('opacity').oninput=applyStyle;$('rotate').onchange=requestRender;
-if(Meta.reportChannel){try{const bus=new BroadcastChannel('project-report-'+Meta.reportChannel);bus.onmessage=e=>{if(e.data?.type==='snapshot-request')bus.postMessage({type:'snapshot',section:'turbine',requestId:e.data.requestId,state:state()})}}catch(error){}}
+// Export-only exploded views use copies of the original IFC meshes. The live
+// camera, selection, visibility and geometry stay untouched.
+function reportViews(){
+if(!View.ready)return [];if(View.reportViews)return View.reportViews;
+const T=THREE,palette=['#62768a','#936747','#6b7971','#7a4148','#545b62','#3f4347','#8b8277','#6d5c70'];
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0xfbfaf7);
+const layers=Meta.layers.map((l,index)=>({...l,number:index+1,color:palette[index%palette.length]}));
+// Each panel is an isolated copy of an IFC group. Local reframing avoids tiny
+// floating parts; all source vertices and the live viewer remain unchanged.
+function capture(selected,width,height){
+renderer.setSize(width,height);const scene=new T.Scene(),materials=[],box=new T.Box3();
+scene.add(new T.HemisphereLight(0xffffff,0x89949b,2.3));const sun=new T.DirectionalLight(0xffffff,3.4);sun.position.set(-20,-30,45);scene.add(sun);const fill=new T.DirectionalLight(0xffffff,1.1);fill.position.set(30,15,20);scene.add(fill);
+for(const source of View.buckets){const layer=selected.find(l=>l.name===source.userData.layer);if(!layer)continue;
+const mesh=new T.Mesh(source.geometry,source.material.clone());materials.push(mesh.material);mesh.material.color.set(layer.color);mesh.material.opacity=1;mesh.material.transparent=false;mesh.material.depthWrite=true;mesh.material.wireframe=false;scene.add(mesh);box.expandByObject(mesh);}
+const center=box.getCenter(new T.Vector3()),camera=new T.OrthographicCamera(-1,1,1,-1,.01,3000);camera.up.set(0,0,1);camera.position.copy(center).add(new T.Vector3(.32,-1,.3).normalize().multiplyScalar(200));camera.lookAt(center);camera.updateMatrixWorld(true);
+const projected=new T.Box3();for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])projected.expandByPoint(new T.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse));
+const size=projected.getSize(new T.Vector3()),mid=projected.getCenter(new T.Vector3()),half=Math.max(size.y/2,size.x/2/(width/height),.025)*1.1;
+camera.left=mid.x-half*width/height;camera.right=mid.x+half*width/height;camera.top=mid.y+half;camera.bottom=mid.y-half;camera.updateProjectionMatrix();renderer.render(scene,camera);
+const image=renderer.domElement.toDataURL('image/png');for(const material of materials)material.dispose();return image;
+}
+try{
+const assembled={kind:'assembled',image:capture(layers,1000,1500),layers,source:m.filename};
+const structural=layers.filter(l=>!['Eje y soportes','Tren de potencia'].includes(l.name));
+const mechanical=layers.filter(l=>['Eje y soportes','Tren de potencia'].includes(l.name));
+const panels=(names,width,height)=>names.map(layer=>({layer,image:capture([layer],width,height)}));
+const exploded={kind:'exploded',layers:structural,panels:panels(structural,900,550)};
+const drive={kind:'drive',layers:mechanical,panels:panels(mechanical,800,1000)};
+View.reportViews=[assembled,exploded,drive];return View.reportViews;
+}finally{renderer.dispose();}}
+if(Meta.reportChannel){try{const bus=new BroadcastChannel('project-report-'+Meta.reportChannel);bus.onmessage=e=>{if(e.data?.type==='snapshot-request'){
+try{const views=e.data.format==='pptx'?reportViews():undefined;
+bus.postMessage({type:'snapshot',section:'turbine',requestId:e.data.requestId,state:{...state(),image:View.ready?View.renderer.domElement.toDataURL('image/png'):null,...(views?{reportViews:views}:{})}});
+}catch(error){bus.postMessage({type:'snapshot',section:'turbine',requestId:e.data.requestId,error:'No se pudo capturar la vista explosionada: '+error.message})}
+}}}catch(error){}}
 addEventListener('pagehide',()=>{if(View.frame)cancelAnimationFrame(View.frame);if(View.renderer)View.renderer.dispose()},{once:true});init();

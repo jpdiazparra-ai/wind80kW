@@ -10,7 +10,7 @@ from display_currency import currency_code
 import pandas as pd
 
 SCOPE=' · Flujos del proyecto'
-BASIS='Base: pagos semanales por categoría de la hoja Flujo semanal del nuevo enlace, sin la contingencia publicada para no duplicar reservas. Cada pago se asigna al mes de su fecha. Se analiza la línea base completa, no un saldo pendiente ni ejecución real; no se descuentan aportes ni caja disponible. Los retrasos no representan dependencias técnicas del Gantt.'
+BASIS='Base: pagos semanales por categoría de la hoja Flujo semanal del nuevo enlace, sin la contingencia de la URL. La contingencia adicional de Monte Carlo se agrega al presupuesto base para obtener el total a solicitar. Se distribuye entre todas las actividades y categorías, incluida Compras, sin volver a simularla. Cada pago se asigna al mes de su fecha. Se analiza la línea base completa, no un saldo pendiente ni ejecución real; no se descuentan aportes ni caja disponible. Los retrasos no representan dependencias técnicas del Gantt.'
 
 
 def saved_project_inputs():
@@ -34,7 +34,8 @@ def render_project_simulations(cash):
     # Reuse the two existing selector/export styles with scoped component keys.
     rules='\n'.join(line for line in css.splitlines() if 'capital_risk_method_selector' in line or 'capital_risk_general_export' in line)
     rules=rules.replace('capital_risk_method_selector','project_flow_risk_method_selector').replace('capital_risk_general_export','project_flow_risk_general_export')
-    st.html('<style>'+rules+'</style>')
+    compact=Path(__file__).with_name('assets').joinpath('project_simulation_compact.css').read_text()
+    st.html('<style>'+rules+'\n'+compact+'</style>')
     key='project_flow_risk_method'
     if st.session_state.get(key) not in METHODS:st.session_state[key]=METHODS[0]
     def keep_choice():

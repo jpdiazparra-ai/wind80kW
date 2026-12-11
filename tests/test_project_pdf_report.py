@@ -28,6 +28,7 @@ class TechnicalPdfTests(unittest.TestCase):
         self.assertAlmostEqual(result['monthly']['Inversión propuesta'].sum(),result['proposed'])
         pdf=build_project_pdf(data,{'flow':{'mode':'weekly'}},monte,bundle)
         self.assertTrue(pdf.startswith(b'%PDF-'))
+        self.assertIn(b'Ventorq Technologies',pdf)
         self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),15)
         with self.assertRaisesRegex(ValueError,'Moneda'):
             build_project_pdf(data,{},monte,bundle,'CLP',0)
@@ -51,14 +52,16 @@ bundle=run_all(cash,cfg)
 context=dict(data=flow,cash=cash,configs=cfg,monte={'result':bundle['results']['Monte Carlo'],'preset':'Referencia'},currency='USD',fx=980.)
 view.render_complete_download('flow','risk',None,'test-channel',pdf_context=context)
 """
-        event={'type':'pdf-request','requestId':'technical-request','states':{'flow':{'mode':'weekly'}}}
+        event={'type':'pptx-request','requestId':'technical-request','states':{'flow':{'mode':'weekly'}}}
         with patch('project_complete_report.complete_report_component',return_value=lambda **kwargs:event):
             app=AppTest.from_string(source,default_timeout=30).run()
         self.assertFalse(app.exception)
-        response=app.session_state['project_pdf_export_response']
+        response=app.session_state['project_pptx_export_response']
         self.assertEqual(response['requestId'],'technical-request')
         self.assertNotIn('error',response)
-        pdf=base64.b64decode(response['data'])
-        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),15)
+        document=base64.b64decode(response['data'])
+        self.assertTrue(document.startswith(b'PK'))
+        self.assertTrue(response['filename'].endswith('.pptx'))
+        self.assertTrue(response['filename'].startswith('Vertical_Axis_Wind_Turbine_'))
 
 if __name__=='__main__':unittest.main()

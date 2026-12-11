@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from display_currency import currency_code
 from valuation_lcoe import lcoe_panel
@@ -72,7 +73,7 @@ def unit_panel(model):
                 value=product[field];record['Turbina de '+product['Turbina']]=money(value) if kind=='money' else pct(value) if kind=='percent' else count(value)
             matrix.append(record)
         table=pd.DataFrame(matrix);display_columns=['Indicador',*[c for c in table if c.startswith('Turbina')],'Unidad']
-        st.dataframe(table[display_columns],hide_index=True,use_container_width=True,row_height=36,height=330,column_config={'Indicador':st.column_config.TextColumn(width=310),'Unidad':st.column_config.TextColumn(width=130)})
+        export_dataframe(table[display_columns],hide_index=True,use_container_width=True,row_height=36,height=330,column_config={'Indicador':st.column_config.TextColumn(width=310),'Unidad':st.column_config.TextColumn(width=130)})
         with st.expander('Detalle numérico y conciliación de productos'):
             financial_table(selected.drop(columns='Potencia kW'),['Ventas','Fabricación total','OPEX específico total','Contribución total','Precio / equipo','Fabricación / equipo','Margen bruto / equipo','OPEX específico / equipo','Contribución / equipo'],['Margen bruto %','Margen contribución %'])
             st.caption(('Contribución de ambos productos menos OPEX común frente al EBITDA publicado: '+money(complete_sum(data['Contribución total'])-row['opex_common'])+' frente a '+money(row['ebitda'])+'. Una diferencia material requiere revisar partidas no asignadas o adicionales de terceros.').replace('$', r'\$'))
@@ -130,7 +131,7 @@ def projection_panel(model):
         record={'Indicador':label,'Unidad':'equipos' if kind=='count' else '%' if kind=='pct' else currency_code()}
         for _,row in frame.iterrows():record[row['Año']]=count(row[field]) if kind=='count' else pct(row[field]) if kind=='pct' else money(row[field])
         matrix.append(record)
-    st.dataframe(pd.DataFrame(matrix),hide_index=True,use_container_width=True,row_height=34,height=535,column_config={'Indicador':st.column_config.TextColumn(width=270),'Unidad':st.column_config.TextColumn(width=85)})
+    export_dataframe(pd.DataFrame(matrix),hide_index=True,use_container_width=True,row_height=34,height=535,column_config={'Indicador':st.column_config.TextColumn(width=270),'Unidad':st.column_config.TextColumn(width=85)})
     st.caption('La demanda no atendida se deriva de demanda total menos entregas, sin valores negativos. Los sobrecostos externos corresponden a las filas específicas de 07. Los saldos de caja son cierres, no flujos acumulables.')
 
 

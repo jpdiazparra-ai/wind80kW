@@ -10,6 +10,7 @@ from capital_risk import CapitalRiskSettings, PRESETS, simulate_capital
 from display_currency import amount, currency_code
 from capital_risk_state import applied_inputs, save_inputs
 from risk_assumptions_html import assumptions_html
+from html_download import html_download_button
 
 PREFIX = 'capital_cash_risk'
 NAVY, TEAL, GOLD = '#254b65', '#26837b', '#bd8c3a'
@@ -103,6 +104,7 @@ def risk_controls(prefix, sobol=False, state_key=None):
             'Máximo': [defaults.overrun[2], defaults.incident[2]]})
         st.caption('Rangos triangulares · mínimo, valor más probable y máximo. Los porcentajes se aplican al importe base.')
         edited = st.data_editor(ranges, hide_index=True, use_container_width=True, disabled=['Riesgo'],
+            **({'row_height':24,'height':88} if prefix.startswith('project_flow_') else {}),
             key=key+'_ranges', column_config={name: st.column_config.NumberColumn(min_value=0., max_value=200., format='%.1f', required=True)
                 for name in ['Mínimo', 'Más probable', 'Máximo']})
         a, b, c = st.columns(3)
@@ -124,11 +126,15 @@ def risk_controls(prefix, sobol=False, state_key=None):
 def _render_probabilistic(cash, turbine, prefix=PREFIX, state_key='Monte Carlo', basis_note=None, return_data=False):
     method, filetag, sampling = 'Monte Carlo', 'monte_carlo', 'random'
     with st.container(border=True, key=prefix):
-        st.markdown('### Simulación de inversión · '+method)
-        st.caption(turbine+' · Sobrecostos, retrasos e imprevistos sobre la caja calendarizada. Supuestos editables, sin modificar la fuente.')
-        if basis_note:st.caption(basis_note)
+        with st.container(key=prefix+'_setup'):
+            st.markdown('### Simulación de inversión · '+method)
+            st.caption(turbine+' · Sobrecostos, retrasos e imprevistos sobre la caja calendarizada. Supuestos editables, sin modificar la fuente.')
+            if basis_note:st.caption(basis_note)
+            try:
+                settings, preset, samples, confidence = risk_controls(prefix, state_key=state_key)
+            except (ValueError, TypeError) as exc:
+                st.info(str(exc)); return
         try:
-            settings, preset, samples, confidence = risk_controls(prefix, state_key=state_key)
             with st.spinner('Evaluando escenarios de inversión…'):
                 result = _run(cash, settings, samples, confidence, sampling)
                 comparison_results = {name: _run(cash, settings if name == preset else value, samples, confidence, sampling) for name, value in PRESETS.items()}
@@ -139,6 +145,11 @@ def _render_probabilistic(cash, turbine, prefix=PREFIX, state_key='Monte Carlo',
         st.caption(f"{result['samples']:,} simulaciones · {preset} con los supuestos enviados · semilla fija {result['seed']} · {result['included']} partidas. Cambia los supuestos y pulsa Actualizar simulación.")
         cards = [('Base calendarizada', result['base'], 'Sin riesgos adicionales'), ('Mediana simulada · P50', result['p50'], 'Centro de la distribución'),
             ('Inversión propuesta · P'+str(confidence), result['proposed'], 'Total a planificar bajo estos supuestos'), ('Reserva sobre la base', result['reserve'], f"{result['reserve']/result['base']:.1%} de la base")]
+        if prefix.startswith('project_flow_'):
+            cards = [('Presupuesto base · sin contingencia',result['base'],'Costo de las actividades antes de agregar contingencia'),
+                ('Total estimado · P50',result['p50'],'Presupuesto base + contingencia del percentil 50'),
+                ('Total a solicitar · P'+str(confidence),result['proposed'],'Presupuesto base + contingencia adicional'),
+                ('Contingencia adicional · Monte Carlo',result['reserve'],f"{result['reserve']/result['base']:.1%} del presupuesto base; ya incluida en el total")]
         st.html('<div class="capital-risk-kpis">'+''.join('<div><span>'+label+'</span><strong>'+html.escape(amount(value))+'</strong><small>'+note+'</small></div>' for label, value, note in cards)+'</div>')
         if result['excluded']:
             st.warning(f"{result['excluded']} partidas quedan fuera por falta de fecha o importe calendarizado. Saldo informado: {amount(result['excluded_balance'])}. La propuesta no cubre esos saldos.")
@@ -170,8 +181,8 @@ def _render_probabilistic(cash, turbine, prefix=PREFIX, state_key='Monte Carlo',
         with left: st.download_button('Descargar plan simulado · CSV', exported.to_csv(index=False).encode('utf-8-sig'),
             file_name='inversion_'+filetag+'_'+turbine.replace(' ', '_')+'_'+currency_code()+'.csv', mime='text/csv', key=prefix+'_csv', on_click='ignore')
         report_html = _report(result, comparison, turbine, figures, preset, method)
-        with right: st.download_button('Descargar simulación · HTML', report_html.encode('utf-8'),
-            file_name='inversion_'+filetag+'_'+turbine.replace(' ', '_')+'_'+currency_code()+'.html', mime='text/html', key=prefix+'_html', on_click='ignore')
+        with right: html_download_button(report_html.encode('utf-8'),
+            file_name='inversion_'+filetag+'_'+turbine.replace(' ', '_')+'_'+currency_code()+'.html', key=prefix+'_html', help='Descargar este análisis de Monte Carlo con los supuestos aplicados.')
         return {'html':report_html,'result':result,'currency':currency_code(),'preset':preset} if return_data else report_html
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from display_currency import amount, currency_code, exchange_rate
 from valuation_data import load_valuation, SOURCE, SHEETS, number
@@ -98,7 +99,7 @@ def plot(fig,key,height=330,*,palette=None):
             elif color and trace.type=='scatter':trace.update(line_color=color,marker_color=color)
             elif trace.type=='waterfall' and theme.get('waterfall'):
                 trace.update(**theme['waterfall'])
-    st.plotly_chart(fig,use_container_width=True,key='option4_valuation_'+key,config={'displaylogo':False,'scrollZoom':False,'modeBarButtonsToRemove':['select2d','lasso2d']})
+    export_plotly_chart(fig,use_container_width=True,key='option4_valuation_'+key,config={'displaylogo':False,'scrollZoom':False,'modeBarButtonsToRemove':['select2d','lasso2d']})
 
 
 def financial_table(data,money_cols=(),percent_cols=(),key=None):
@@ -116,7 +117,7 @@ def financial_table(data,money_cols=(),percent_cols=(),key=None):
         stripes=pd.DataFrame([['background-color: '+('#F4F8FF' if i%2 else '#FFFFFF')]*len(result.columns)
             for i in range(len(result))],index=result.index,columns=result.columns)
         styled=styled.apply(lambda _:stripes,axis=None).set_properties(**{'color':'#003366'})
-    st.dataframe(styled,hide_index=True,use_container_width=True,row_height=52,height=min(600,45+len(result)*52),column_config=config,key=key)
+    export_dataframe(styled,hide_index=True,use_container_width=True,row_height=52,height=min(600,45+len(result)*52),column_config=config,key=key)
 
 
 def source_note(*sheets):
@@ -182,7 +183,7 @@ def overview(model):
         if not model['pending'].empty:
             with st.expander('Condiciones del caso pendientes de respaldo',expanded=False):
                 st.caption('Estados tomados de 00 Evaluación. La conciliación matemática del modelo no acredita presupuestos ni contratos.')
-                st.dataframe(model['pending'],hide_index=True,use_container_width=True)
+                export_dataframe(model['pending'],hide_index=True,use_container_width=True)
         diagnostics_definitions()
         source_note('00 Evaluación','00 Datos de entrada','01 Resumen','03 Supuestos','04 Resultados y flujo')
     with sections[1]:unit_panel(model)
@@ -256,7 +257,7 @@ def investment_details(model):
     with st.expander('Criterios de la operación y trazabilidad de los importes'):
         for criterion in model['deal_criteria']:st.write('• '+criterion)
         st.caption('La participación de los accionistas actuales se presenta agregada; no se infiere un reparto individual ni quién recibe las acciones por activos aportados. Mes y año del desembolso son coordenadas del modelo, no una fecha de cierre confirmada.')
-        st.dataframe(details[['Concepto','Valor fuente','Unidad','Referencia']],hide_index=True,use_container_width=True,height=320)
+        export_dataframe(details[['Concepto','Valor fuente','Unidad','Referencia']],hide_index=True,use_container_width=True,height=320)
     source_note('02 Inversión y socios','05 Balance y cobros','09 Activos y arranque')
 
 
@@ -363,7 +364,7 @@ def audit_view(model):
     kpis([('Controles conciliados',f'{checks["Estado"].eq("Conciliado").sum()} / {len(checks)}','DCF, inversión, OPEX, balance y caja'),('Condiciones pendientes',str(len(model['pending'])),'Estados de la hoja 00 Evaluación'),('Tasa / crecimiento terminal',pct(s['rate'])+' / '+pct(s['growth']),'Supuestos publicados; no tasas de mercado verificadas'),('Tipo de cambio del modelo',f'{s["model_fx"]:,.2f}'.replace(',','X').replace('.',',').replace('X','.'),'CLP/USD usado por la planilla')])
     if not bad.empty:st.warning('Hay conciliaciones o datos que requieren revisión. Consulta la diferencia y su fuente antes de interpretar el valor.')
     if not model['formula_errors'].empty:st.error('La publicación contiene errores de fórmula. Se muestran en el detalle de fuente.')
-    st.dataframe(checks,hide_index=True,use_container_width=True,column_config={'Control':st.column_config.TextColumn(width='large'),'Fuente':st.column_config.TextColumn(width='large')})
+    export_dataframe(checks,hide_index=True,use_container_width=True,column_config={'Control':st.column_config.TextColumn(width='large'),'Fuente':st.column_config.TextColumn(width='large')})
     st.caption('Las diferencias y tolerancias conservan la unidad del control (USD de origen o cantidad de celdas); no se convierten con la moneda de visualización.')
     st.markdown('##### Variables del caso activo')
     raw=model['raw']['03 Supuestos']
@@ -371,15 +372,15 @@ def audit_view(model):
     for i,row in enumerate(raw,1):
         if len(row)>7 and row[2] and row[4] and row[7] and row[2] not in ['Supuesto','Variable']:
             variables.append({'Supuesto':row[2],'Valor publicado':row[4],'Unidad':row[5],'Criterio / fuente':row[7],'Celda':'03 Supuestos!E'+str(i)})
-    st.dataframe(pd.DataFrame(variables),hide_index=True,use_container_width=True,height=380,column_config={'Supuesto':st.column_config.TextColumn(width='large'),'Criterio / fuente':st.column_config.TextColumn(width='large')})
+    export_dataframe(pd.DataFrame(variables),hide_index=True,use_container_width=True,height=380,column_config={'Supuesto':st.column_config.TextColumn(width='large'),'Criterio / fuente':st.column_config.TextColumn(width='large')})
     st.markdown('##### Localización de indicadores principales')
-    st.dataframe(model['provenance'],hide_index=True,use_container_width=True)
+    export_dataframe(model['provenance'],hide_index=True,use_container_width=True)
     with st.expander('Caso activo frente a base V6 fija · valores de origen'):
         evaluation=model['raw']['00 Evaluación'];rows=[]
         for i,row in enumerate(evaluation,1):
             if len(row)>4 and row[1] and row[2] and row[3] and row[4] and i>10 and i<25:
                 rows.append({'Indicador':row[1],'Caso activo':row[2],'Base V6 fija':row[3],'Variación publicada':row[4],'Fuente':f'00 Evaluación!C{i}:E{i}'})
-        st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+        export_dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         st.caption('La base V6 es la referencia fija de 14-10-2026 de la fuente; tasas en puntos porcentuales. Esta tabla conserva las unidades y los formatos publicados.')
     st.markdown('##### Revisión íntegra de pestañas 00–09')
     sheet=st.selectbox('Pestaña de la fuente',list(SHEETS),key='option4_valuation_source_sheet')
@@ -387,10 +388,10 @@ def audit_view(model):
     from valuation_data import column_name
     source_table=pd.DataFrame([row+['']*(width-len(row)) for row in raw],columns=[column_name(i+1) for i in range(width)])
     source_table.insert(0,'Fila',list(range(1,len(source_table)+1)))
-    st.dataframe(source_table,hide_index=True,use_container_width=True,height=430)
+    export_dataframe(source_table,hide_index=True,use_container_width=True,height=430)
     st.caption('Celdas originales y moneda de origen; esta vista permite comprobar encabezados, notas y resultados sin modificar la planilla.')
     st.link_button('Abrir esta pestaña en el documento fuente',SOURCE+'html#gid='+SHEETS[sheet])
-    if not model['formula_errors'].empty:st.dataframe(model['formula_errors'],hide_index=True,use_container_width=True)
+    if not model['formula_errors'].empty:export_dataframe(model['formula_errors'],hide_index=True,use_container_width=True)
 
 
 def render_valuation(refresh_nonce=0):

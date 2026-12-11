@@ -18,7 +18,8 @@ def build_purchases_html(payload):
     template=Path(__file__).with_name('assets').joinpath('project_purchases.html').read_text()
     replacements={'PURCHASE_DATA':raw,'PLOTLY_LIBRARY':plotly_library(),
         'PURCHASE_SENSITIVITY':'\n'.join(Path(__file__).with_name('assets').joinpath(name).read_text() for name in ['purchase_sensitivity.js','purchase_sensitivity_view.js'])}
-    return re.sub(r'__(PURCHASE_DATA|PLOTLY_LIBRARY|PURCHASE_SENSITIVITY)__',lambda m:replacements[m[1]],template)
+    from html_download import style_html_export
+    return style_html_export(re.sub(r'__(PURCHASE_DATA|PLOTLY_LIBRARY|PURCHASE_SENSITIVITY)__',lambda m:replacements[m[1]],template))
 
 
 @st.cache_resource
@@ -33,6 +34,4 @@ def render_project_purchases(data,report_channel=None):
     payload['reportChannel']=report_channel
     html=build_purchases_html(payload)
     purchases_component()(html=html,title='Despiece de compras · registro técnico',key='project_purchases_html',default=None)
-    st.download_button('Descargar despiece de compras · HTML',html.encode('utf-8'),file_name='despiece_compras_proyecto.html',
-        mime='text/html',key='project_purchases_export',on_click='ignore')
     return html

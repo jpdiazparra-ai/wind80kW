@@ -10,7 +10,8 @@ def build_parameters_html(data):
     raw=json.dumps({'parameters':data.get('parameters'),'fetched':data.get('fetched','')},ensure_ascii=False,allow_nan=False)
     for old,new in [('<','\\u003c'),('>','\\u003e'),('&','\\u0026')]:raw=raw.replace(old,new)
     template=Path(__file__).with_name('assets').joinpath('project_parameters.html').read_text()
-    return re.sub('__PARAMETER_DATA__',lambda _:raw,template)
+    from html_download import style_html_export
+    return style_html_export(re.sub('__PARAMETER_DATA__',lambda _:raw,template))
 
 
 @st.cache_resource
@@ -21,6 +22,6 @@ def parameters_component():
 def render_project_parameters(data):
     if not data.get('parameters'):return None
     html=build_parameters_html(data)
-    parameters_component()(html=html,title='Parámetros publicados del proyecto',key='project_parameters_html',default=None)
-    st.download_button('Descargar parámetros · HTML',html.encode('utf-8'),file_name='parametros_proyecto.html',mime='text/html',key='project_parameters_export',on_click='ignore')
+    with st.expander('Parámetros del proyecto',expanded=False):
+        parameters_component()(html=html,title='Parámetros publicados del proyecto',key='project_parameters_html',default=None)
     return html

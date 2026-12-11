@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from display_currency import amount, currency_code, exchange_rate
 from commercial_report import build_comparison_pdf
@@ -142,7 +143,7 @@ def render_commercial_comparison(project_scopes):
     configs['Paquete / línea'] = st.column_config.TextColumn('Línea del sistema',width=220)
     configs['Sistema'] = st.column_config.TextColumn(width=200)
     configs['Comparabilidad'] = st.column_config.TextColumn(width=190)
-    st.dataframe(style,hide_index=True,use_container_width=True,height=min(650,38+len(frame)*36),column_config=configs)
+    export_dataframe(style,hide_index=True,use_container_width=True,height=min(650,38+len(frame)*36),column_config=configs)
     with st.expander('Criterios de comparación y lectura técnica'):
         st.caption('Los indicadores y gráficos siguen la selección actual. Los montos son parciales cuando faltan registros; una reducción por kW no demuestra ahorro validado si la cobertura o el alcance técnico difieren.')
         st.caption('Los porcentajes de participación se refieren al total de cada turbina dentro del alcance seleccionado, y permanecen estables al filtrar sistemas o líneas. pp = puntos porcentuales. Sin cálculo indica que no existe una base positiva de 10 kW o falta un monto.')

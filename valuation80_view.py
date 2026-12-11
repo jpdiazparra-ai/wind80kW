@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from display_currency import currency_code, exchange_rate
 from projection_matrix import render_projection_matrix
@@ -243,7 +244,7 @@ def evaluation_table(frame):
     result=frame.copy()
     result['Valor publicado']=[money(r['Valor']) if r['Unidad'].startswith('USD') else pct(r['Valor']) if r['Unidad']=='%' else count(r['Valor']) for _,r in frame.iterrows()]
     result['Unidad']=result['Unidad'].str.replace('USD',currency_code(),regex=False)
-    st.dataframe(result[['Concepto','Valor publicado','Unidad','Fuente']],hide_index=True,use_container_width=True,
+    export_dataframe(result[['Concepto','Valor publicado','Unidad','Fuente']],hide_index=True,use_container_width=True,
         column_config={'Concepto':st.column_config.TextColumn(width='large'),'Fuente':st.column_config.TextColumn(width='large')})
 
 
@@ -421,13 +422,13 @@ def inputs80(model):
                 'Criterio':note,'Fuente':f'00 Datos de entrada!C{i}'})
     for title,rows in groups.items():
         st.markdown('##### '+title.capitalize())
-        st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True,column_config={'Variable':st.column_config.TextColumn(width='large'),'Criterio':st.column_config.TextColumn(width='large')})
+        export_dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True,column_config={'Variable':st.column_config.TextColumn(width='large'),'Criterio':st.column_config.TextColumn(width='large')})
     st.caption('Esta tabla conserva monedas y unidades originales, incluida la moneda publicada del precio inicial; no representa valores convertidos por el selector de visualización.')
     with st.expander('Calendario manual de demanda, capacidad e inversión'):
         header=next(i for i in range(1,len(inputs.rows)+1) if inputs.cell(f'C{i}')==str(int(s['first_year'])))
         years=inputs.rows[header-1][2:12]
         rows=[{'Variable':inputs.cell(f'B{i}'),**{year:inputs.cell(f'{column_name(j+3)}{i}') or 'Sin ajuste manual' for j,year in enumerate(years)}} for i in range(header+1,header+5) if inputs.cell(f'B{i}')]
-        st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+        export_dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         st.caption('Una celda vacía usa la proyección o conserva capacidad; un cero explícito conserva su efecto en el caso publicado.')
     with st.expander('Indicadores derivados y definiciones de rentabilidad'):
         diagnostics_panel(model)
@@ -437,7 +438,7 @@ def inputs80(model):
         for i,r in enumerate(raw,1):
             if len(r)>7 and r[2] and r[4] and r[7] and r[2] not in ['Supuesto','Variable']:
                 rows.append({'Supuesto':r[2],'Valor publicado':r[4],'Unidad':r[5],'Criterio':r[7],'Fuente':f'03 Supuestos!E{i}'})
-        st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True,height=400)
+        export_dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True,height=400)
 
 
 def opex80(model,year):
@@ -509,25 +510,28 @@ def audit80(model):
         ('Controles de la fuente',str(len(native)),'Incluye lógica, presupuestos y financiamiento'),
         ('Condiciones por resolver',str(len(model['pending'])),'Estados publicados; no se dan por validados'),
         ('Tipo de cambio del modelo',count(model['scalars']['model_fx'])+' CLP/USD','Diferente del tipo de cambio de presentación')])
-    st.dataframe(checks,hide_index=True,use_container_width=True)
+    export_dataframe(checks,hide_index=True,use_container_width=True)
     st.caption('Las diferencias y tolerancias conservan su unidad de control. El CSV redondea valores; los controles publicados usan precisión interna. Una conciliación no valida un contrato ni un presupuesto.')
     st.markdown('##### Controles publicados · hoja 10')
-    st.dataframe(native,hide_index=True,use_container_width=True,height=420)
+    export_dataframe(native,hide_index=True,use_container_width=True,height=420)
     st.markdown('##### Localización de indicadores')
-    st.dataframe(model['provenance'],hide_index=True,use_container_width=True,height=350)
+    export_dataframe(model['provenance'],hide_index=True,use_container_width=True,height=350)
     st.markdown('##### Revisión íntegra de las once pestañas de origen')
     sheet=st.selectbox('Pestaña de la fuente',list(SHEETS),key=PREFIX+'_source_sheet')
     rows=model['raw'][sheet];width=max(map(len,rows))
     frame=pd.DataFrame([r+['']*(width-len(r)) for r in rows],columns=[column_name(i+1) for i in range(width)])
     frame.insert(0,'Fila',range(1,len(frame)+1))
-    st.dataframe(frame,hide_index=True,use_container_width=True,height=430)
+    export_dataframe(frame,hide_index=True,use_container_width=True,height=430)
     st.link_button('Abrir pestaña en la fuente · 80 kW',SOURCE+'html#gid='+SHEETS[sheet])
     st.download_button('Descargar pestaña original · CSV',frame.to_csv(index=False).encode('utf-8-sig'),file_name=sheet.replace(' ','_')+'_80kW.csv',mime='text/csv',key=PREFIX+'_raw_csv',on_click='ignore')
-    if not model['formula_errors'].empty:st.dataframe(model['formula_errors'],hide_index=True,use_container_width=True)
+    if not model['formula_errors'].empty:export_dataframe(model['formula_errors'],hide_index=True,use_container_width=True)
 
 
 def render_valuation80(refresh_nonce=0, *, show_header=True):
-    with st.container(key=PREFIX):
+    from valuation_html_export import export_scope, render_tab_download
+    from uuid import uuid4
+    export_id=uuid4().hex
+    with export_scope(), st.container(key=PREFIX):
         css=Path(__file__).with_name('assets').joinpath('valuation.css').read_text().replace('.st-key-option4_valuation', '.st-key-'+PREFIX)
         st.html('<style>'+css+'</style>')
         try:
@@ -537,6 +541,32 @@ def render_valuation80(refresh_nonce=0, *, show_header=True):
             st.link_button('Abrir modelo de 80 kW',SOURCE+'html')
             return
         s=model['scalars']
+        # This export belongs only to SUB BLOQUE 5 and uses its current model.
+        # Keep it beside the shared floating refresh control in every tab.
+        st.html('''<style>
+        .st-key-option4_valuation80_pptx{position:fixed!important;
+          right:calc(max(18px,env(safe-area-inset-right)) + 128px);
+          bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;
+          width:auto!important;height:auto!important;}
+        .st-key-option4_valuation80_pptx button{min-height:40px;padding:10px 15px;
+          background:#262A2D;color:#FBFAF7;border:1px solid #936747;border-radius:9px;}
+        .st-key-option4_valuation80_pptx button p{font-size:12px;font-weight:600;}
+        .st-key-option4_valuation80_pptx button:hover,
+        .st-key-option4_valuation80_pptx button:focus{
+          background:#343A3E!important;color:#FBFAF7!important;border-color:#936747!important;}
+        .st-key-option4_valuation80_pptx button:focus-visible{outline:2px solid #936747;outline-offset:3px;}
+        @media print{.st-key-option4_valuation80_pptx{display:none!important;}}
+        </style>''')
+        try:
+            from valuation80_pptx import valuation80_pptx_payload
+            presentation=valuation80_pptx_payload(model,currency_code(),exchange_rate())
+            st.download_button('PPT · 10 láminas',presentation,
+                file_name='Vertical_Axis_Wind_Turbine_Caso_80kW_'+currency_code()+'.pptx',
+                mime='application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                key=PREFIX+'_pptx',icon=':material/download:',on_click='ignore',
+                help='Portada, índice, evaluación, inversión y socios, resultados, caja, fabricación, activos, desarrollo y controles. Datos actuales del SUB BLOQUE 5.')
+        except Exception as exc:
+            st.warning('No se pudo preparar el PowerPoint del SUB BLOQUE 5: '+str(exc))
         title = '<h2>Caso de Inversión · 80 kW</h2>' if show_header else ''
         st.html('<header class="valuation-hero"><div><span>SUB BLOQUE 5 · TURBINA DE 80 kW</span>'+title+'<p>Modelo exclusivo: valorización, fabricación, desarrollo industrial, operación y caja.</p></div><div class="valuation-badges"><b>'+html.escape(model['scenario'])+'</b><b>Producción '+html.escape(model['production'])+'</b><b>Aporte: '+html.escape(model['status'])+'</b></div></header>')
         with st.expander('Fuente, moneda y año de detalle'):
@@ -551,6 +581,7 @@ def render_valuation80(refresh_nonce=0, *, show_header=True):
         issues=model['checks'].loc[lambda f:~f['Estado'].eq('Conciliado')]
         if not issues.empty:st.warning(f'{len(issues)} conciliaciones requieren revisión; consulta Controles y fuentes.')
         if not model['formula_errors'].empty:st.error('La fuente contiene errores de fórmula; revisa su ubicación en trazabilidad.')
+        render_tab_download(model,MAIN_TABS,currency_code(),exchange_rate(),year,export_id)
         tabs=st.tabs(MAIN_TABS)
         with tabs[0]:overview80(model, refresh_nonce, include_cost=False)
         with tabs[1]:inputs80(model)
@@ -565,3 +596,4 @@ def render_valuation80(refresh_nonce=0, *, show_header=True):
         with tabs[8]:audit80(model)
 
         with tabs[9]:render_market_study(refresh_nonce)
+        st.html('<span hidden data-valuation-export-complete="'+export_id+'"></span>')

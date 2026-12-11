@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from capital_charts import amount
 from display_currency import currency_label, currency_code, currency_export, exchange_rate
@@ -271,7 +272,7 @@ def _summary_table(summary, dimension, scope, key, project_scope=None, report_co
     display_summary = commercial_summary_with_total(summary, dimension, scope)
     styled_summary = display_summary.style.format({'Monto comercial · CLP': amount, 'Monto no comercial · CLP': amount, 'HH': lambda value: f'{value:,.1f}'.replace(',', 'X').replace('.', ',').replace('X', '.'), 'Participación %': '{:.1f}%', 'Cobertura %': '{:.1f}%'}, na_rep='Sin informar')
     styled_summary = styled_summary.set_properties(subset=pd.IndexSlice[[display_summary.index[-1]], :], **{'background-color': table_colors.get('summary_bg', '#E8F3F0'), 'color': table_colors.get('summary_text', '#0F4D46')})
-    event = st.dataframe(styled_summary,
+    event = export_dataframe(styled_summary,
         hide_index=True, use_container_width=True,
         key=key, on_select=remember_group, selection_mode='single-row',
         column_config={dimension: st.column_config.TextColumn(dimension, width='medium'),
@@ -342,7 +343,7 @@ def _summary_table(summary, dimension, scope, key, project_scope=None, report_co
     details['Variación %'] = commercial_budget_variation(details)
     fields = DETAIL_FIELDS
     details = details.reindex(columns=fields).rename(columns={'Unidades': 'Cantidad'})
-    st.dataframe(details.style.format({**{field: amount for field in [COMMERCIAL, 'Presupuesto vigente', 'Costo por unidad · CLP'] if field in details},
+    export_dataframe(details.style.format({**{field: amount for field in [COMMERCIAL, 'Presupuesto vigente', 'Costo por unidad · CLP'] if field in details},
             '% del paquete': lambda value: f'{value:.2f}%'.replace('.', ','),
             '% del proyecto': lambda value: f'{value:.2f}%'.replace('.', ','),
             'Variación %': lambda value: f'{value:+.1f}%'.replace('.', ',')}, na_rep='Sin informar')

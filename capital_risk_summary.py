@@ -17,6 +17,7 @@ from risk_assumptions_html import assumptions_collection_html
 from capital_risk_view import _run, _figures, _chart, _method, NAVY, TEAL, GOLD
 from capital_risk_methods_view import _sobol
 from display_currency import currency_code
+from html_download import html_download_button
 
 METHODS = ['Monte Carlo', 'Pruebas de estrés', 'Sensibilidad tornado', 'Sensibilidad Sobol']
 
@@ -216,5 +217,5 @@ def render_general_download(cash,turbine,saved_inputs=None,key='capital_risk_gen
         with right: st.info('El informe general requiere supuestos válidos: '+str(exc))
         return
     with right:
-        st.download_button('Descargar todas las simulaciones · HTML',data,file_name='informe_general_simulaciones_'+turbine.replace(' ','_')+'_'+currency_code()+'.html',mime='text/html',key=key,on_click='ignore',use_container_width=True)
+        html_download_button(data,label='↓ Descargar simulaciones HTML',help='Informe de los cuatro métodos y sus últimos supuestos aplicados.',file_name='informe_general_simulaciones_'+turbine.replace(' ','_')+'_'+currency_code()+'.html',key=key)
     return data

@@ -10,7 +10,7 @@ import pandas as pd
 import reportlab
 from project_gantt_view import gantt_activities
 from project_procurement import procurement_summary
-from project_category_colors import category_color
+from project_report_style import COMPANY,INK,SECONDARY as BLUE,ACCENT as GREEN,MUTED as GRAY,LINE,PALE,PAPER,BAND,category_color
 from reportlab.pdfgen import canvas
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import landscape,A4
@@ -19,7 +19,6 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph
 from reportlab.lib.styles import ParagraphStyle
 
-INK='#254958';BLUE='#42697f';GREEN='#5d8b80';GRAY='#78929e';LINE='#dce6e9';PALE='#f1f6f5'
 MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
 
 def num(v,decimals=2):
@@ -36,9 +35,14 @@ def finite(v):return isinstance(v,(int,float)) and math.isfinite(v)
 
 def prepare_report(data,states):
     state=states.get('flow') or {};weekly=data['weekly'].copy()
+    funding=data.get('funding');rate=float((funding or {}).get('rate',0.)) if state.get('include',True) else 0.
     if not state.get('include',True):weekly=weekly[~weekly.category.str.casefold().eq('contingencia')]
     focus=state.get('focus')
-    if focus:weekly=weekly[weekly.category.eq(focus)]
+    if focus:
+        weekly=weekly[weekly.category.eq(focus)].copy()
+        if funding and focus.strip().casefold()!='contingencia' and rate:
+            extra=weekly.copy();extra['category']='Contingencia';extra['amount']*=rate
+            weekly=pd.concat([weekly,extra],ignore_index=True)
     period=state.get('period');mode=state.get('mode','weekly');cumulative=bool(state.get('cumulative'))
     def matches(value):
         if not period:return True
@@ -47,12 +51,16 @@ def prepare_report(data,states):
     weekly=weekly[weekly.date.map(matches)].copy()
     monthly=weekly.assign(date=weekly.date.dt.to_period('M').dt.to_timestamp()).groupby(['date','category'],as_index=False).amount.sum()
     categories=weekly.groupby('category').amount.sum().sort_values(ascending=False);categories=categories[categories>0]
+    if funding and str(focus).strip().casefold()!='contingencia':
+        categories=categories[categories.index.str.strip().str.casefold()!='contingencia']*(1+rate)
+        categories=categories.sort_values(ascending=False)
     activities=[]
     for a in data.get('activities',[]):
         if focus and a['category']!=focus:continue
         payments=[p for p in a.get('payments',[]) if matches(p['date'])]
         value=sum(p['amount'] for p in payments)
-        if value>0:activities.append({**a,'selectedPayment':value})
+        if value>0:activities.append({**a,'selectedBasePayment':value,'selectedReserve':value*rate,'selectedPayment':value*(1+rate),
+            'reportPlannedCost':None if a.get('includedCost') is None else a['includedCost']*(1+rate)})
     activities.sort(key=lambda a:a['selectedPayment'],reverse=True)
     ps=states.get('purchases') or {};purchases=[];q=str(ps.get('search','')).strip().casefold()
     for r in data.get('purchases',[]):
@@ -65,15 +73,16 @@ def prepare_report(data,states):
     label=('Acumulado hasta ' if cumulative else '')+(month(period) if mode=='monthly' else when(period)) if period else 'Horizonte completo'
     label+=' · '+(focus or 'Todas las categorías')+' · '+('con contingencia' if state.get('include',True) else 'sin contingencia')
     return dict(weekly=weekly,monthly=monthly,categories=categories,activities=activities,purchases=purchases,
-        scope=label,base=float(weekly.amount.sum()),states=states)
+        scope=label,base=float(weekly.amount.sum()),states=states,funding=funding,contingencyRate=rate)
 
 class Report:
+    company=COMPANY
     def __init__(self,fetched):
         fonts=Path(reportlab.__file__).parent/'fonts'
         for name,file in [('Tech','Vera.ttf'),('TechBold','VeraBd.ttf')]:
             if name not in pdfmetrics.getRegisteredFontNames():pdfmetrics.registerFont(TTFont(name,str(fonts/file)))
         self.buffer=BytesIO();self.w,self.h=landscape(A4);self.c=canvas.Canvas(self.buffer,pagesize=(self.w,self.h),pageCompression=1)
-        self.c.setTitle('Informe técnico de flujo de caja · Proyecto V80 · 15 páginas');self.c.setAuthor('Axial Energy');self.fetched=fetched;self.page_number=0
+        self.c.setTitle(COMPANY+' · Informe técnico de flujo de caja · Proyecto V80 · 15 páginas');self.c.setAuthor(COMPANY);self.fetched=fetched;self.page_number=0
     def text(self,x,y,text,size=9,color=INK,bold=False):
         self.c.setFillColor(colors.HexColor(color));self.c.setFont('TechBold' if bold else 'Tech',size);self.c.drawString(x,y,safe(text))
     def right(self,x,y,text,size=9,color=INK,bold=False):
@@ -84,8 +93,8 @@ class Report:
         p=Paragraph(escape(safe(text)).replace('\n','<br/>'),ParagraphStyle('body',fontName='Tech',fontSize=size,leading=size*1.55,textColor=colors.HexColor(color)))
         _,h=p.wrap(w,1000);p.drawOn(self.c,x,y-h);return y-h
     def page(self,title,subtitle):
-        self.page_number+=1;self.c.bookmarkPage('page'+str(self.page_number));self.c.addOutlineEntry(title,'page'+str(self.page_number),level=0);self.rect(0,self.h-5,self.w,5,GREEN)
-        self.text(32,self.h-30,'AXIAL ENERGY  /  INGENIERÍA Y PLANIFICACIÓN  /  V80',8,GRAY,True)
+        self.rect(0,0,self.w,self.h,PAPER);self.page_number+=1;self.c.bookmarkPage('page'+str(self.page_number));self.c.addOutlineEntry(title,'page'+str(self.page_number),level=0);self.rect(0,self.h-5,self.w,5,GREEN)
+        self.text(32,self.h-30,self.company+'  /  INGENIERÍA Y PLANIFICACIÓN  /  V80',8,GRAY,True)
         self.right(self.w-32,self.h-30,f'REGISTRO TÉCNICO · {self.page_number:02d}',8,GRAY)
         self.text(32,self.h-61,title,23,INK,True);self.para(32,self.h-73,self.w-64,subtitle,8)
         self.rule(32,self.h-105,self.w-64)
@@ -104,13 +113,13 @@ class Report:
         for i,h in enumerate(headers):self.text(x+sum(widths[:i])+6,y-14,h,7,GRAY,True)
         y-=22
         for n,row in enumerate(rows):
-            if n%2:self.rect(x,y-rowh,width,rowh,'#f8fafa')
+            if n%2:self.rect(x,y-rowh,width,rowh,BAND)
             if rowcolors:self.rect(x,y-rowh,3,rowh,rowcolors[n])
             for i,value in enumerate(row):
                 text=safe(value);limit=widths[i]-12
                 while text and pdfmetrics.stringWidth(text,'Tech',font)>limit:text=text[:-2]+'…' if not text.endswith('…') else text[:-2]+'…'
                 pos=x+sum(widths[:i]);(self.right if align and i in align else self.text)(pos+widths[i]-6 if align and i in align else pos+6,y-rowh+5,text,font)
-            self.rule(x,y-rowh,width,'#e8eef0');y-=rowh
+            self.rule(x,y-rowh,width,LINE);y-=rowh
         return y
     def chart(self,x,y,w,h,series,cumulative=True):
         """Stacked source payments and cumulative line, with independent scales."""
@@ -145,7 +154,7 @@ class Report:
         a=np.asarray(z,float);lo=float(a.min());hi=float(a.max());cw=(w-76)/len(xvals);ch=(h-45)/len(yvals)
         for i,row in enumerate(a):
             for j,value in enumerate(row):
-                t=(value-lo)/(hi-lo) if hi>lo else 0;col=colors.linearlyInterpolatedColor(colors.HexColor('#edf5f2'),colors.HexColor('#365c73'),0,1,t)
+                t=(value-lo)/(hi-lo) if hi>lo else 0;col=colors.linearlyInterpolatedColor(colors.HexColor(PALE),colors.HexColor(INK),0,1,t)
                 self.c.setFillColor(col);self.c.rect(x+48+j*cw,y+25+i*ch,cw,ch,fill=1,stroke=0)
                 if len(xvals)<=10:self.text(x+51+j*cw,y+25+i*ch+ch/2-3,num(value/1000,1),7,'#ffffff' if t>.55 else INK)
         for j,v in enumerate(xvals):self.text(x+48+j*cw,y+11,safe(v),7,GRAY)
@@ -174,26 +183,28 @@ class Report:
                 if a.get('milestone'):
                     mx=xx(a['end']);my=yy+rh*.3;self.c.setFillColor(colors.HexColor(category_color(name)));path=self.c.beginPath();path.moveTo(mx,my+3);path.lineTo(mx+3,my);path.lineTo(mx,my-3);path.lineTo(mx-3,my);path.close();self.c.drawPath(path,fill=1,stroke=0)
                 else:self.rect(xx(a['start']),yy+rh*.22,max(2,xx(pd.Timestamp(a['end'])+pd.Timedelta(days=1))-xx(a['start'])),max(2,rh*.12),category_color(name))
-            self.rule(x,yy-3,w,'#eef2f3')
+            self.rule(x,yy-3,w,LINE)
         self.text(x,y+12,'CATEGORÍA / N° ACTIVIDADES · BANDA: INTERVALO TOTAL · TRAZOS: ACTIVIDADES · ROMBO: HITO AL TÉRMINO',6.5,GRAY)
 
     def finish(self):
         if self.page_number!=15:raise ValueError('El informe técnico requiere exactamente 15 páginas.')
         self.c.save();return self.buffer.getvalue()
 
-def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
+def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.,*,_report_factory=None):
     if currency not in ('USD','CLP') or not math.isfinite(fx) or fx<=0:raise ValueError('Moneda o tipo de cambio inválido para el informe.')
+    from project_funding_plan import build_funding_plan
+    data=build_funding_plan(data,monte,currency,fx)
     model=prepare_report(data,states);w=model['weekly'];m=model['monthly'];cat=model['categories'];acts=model['activities'];purchases=model['purchases'];r=monte['result'];factor=1 if currency=='USD' else 1/fx
-    report=Report(data.get('fetched','Sin fecha de consulta'));R=report;W=R.w-64;weekly=w.groupby('date').amount.sum().sort_index();monthly=m.groupby('date').amount.sum().sort_index();total=model['base'];proposal=r['proposed']*factor;reserve=r['reserve']*factor
+    report=(_report_factory or Report)(data.get('fetched','Sin fecha de consulta'));R=report;W=R.w-64;weekly=w.groupby('date').amount.sum().sort_index();monthly=m.groupby('date').amount.sum().sort_index();total=model['base'];proposal=r['proposed']*factor;reserve=r['reserve']*factor
     scope=model['scope'];generated=datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M:%S')
     # 01 — Editorial cover, with full-horizon funding distinguished from filters.
     R.page_number+=1;R.c.bookmarkPage('page1');R.c.addOutlineEntry('Portada','page1',level=0)
-    R.rect(0,0,10,R.h,GREEN);R.rect(R.w-205,0,205,R.h,'#f0f5f3')
-    R.text(40,R.h-45,'AXIAL ENERGY  /  PROYECTO V80',10,GRAY,True)
+    R.rect(0,0,R.w,R.h,PAPER);R.rect(0,0,6,R.h,GREEN);R.rect(R.w-205,0,205,R.h,PALE)
+    R.text(40,R.h-45,R.company+'  /  PROYECTO V80',10,GRAY,True)
     R.text(40,R.h-113,'Plan de inversión',36,INK,True);R.text(40,R.h-157,'y desarrollo técnico',32,INK,True)
     R.para(42,R.h-181,535,'Turbina eólica de 80 kW · Ingeniería, programación financiera y abastecimiento',15,BLUE)
     R.rule(42,R.h-253,520,GREEN)
-    R.text(42,R.h-282,'CAPITAL A SOLICITAR · HORIZONTE COMPLETO',9,GRAY,True)
+    R.text(42,R.h-282,'TOTAL A SOLICITAR · BASE + CONTINGENCIA',9,GRAY,True)
     R.text(42,R.h-326,money(proposal),33,INK,True)
     R.para(42,R.h-344,510,'Monte Carlo · P'+str(int(r['confidence']))+' · '+monte.get('preset','Referencia')+' · Base sin contingencia: '+money(r['base']*factor),10)
     R.para(42,167,520,'Documento técnico para revisar la secuencia de desarrollo, programar sus desembolsos y transparentar los supuestos del capital requerido. Presenta datos publicados y escenarios; no registra gasto ejecutado.',11)
@@ -202,7 +213,7 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
     R.end()
     # 02 — Clickable, stable index mapped to the actual page order.
     y=R.page('Índice del informe','Navegación técnica · selecciona una fila del índice para ir a la página correspondiente')
-    sections=[('01','Portada y capital requerido'),('02','Índice'),('03','Introducción y objetivos del desarrollo'),('04','Resumen de inversión y flujo de caja'),('05','Gantt y secuencia técnica'),('06','Programación semanal de desembolsos'),('07','Consolidación mensual'),('08','Estructura por categoría'),('09','Detalle de actividades Gantt'),('10','Monte Carlo y capital del horizonte'),('11','Escenarios y sensibilidad'),('12','Compras por origen y proveedores'),('13','Despiece de compras · primera parte'),('14','Despiece de compras · segunda parte'),('15','Parámetros, alcance y controles')]
+    sections=[('01','Portada y total a solicitar'),('02','Índice'),('03','Introducción y objetivos del desarrollo'),('04','Resumen de inversión y flujo de caja'),('05','Gantt y secuencia técnica'),('06','Programación semanal de desembolsos'),('07','Consolidación mensual'),('08','Estructura por categoría'),('09','Detalle de actividades Gantt'),('10','Monte Carlo y total a solicitar'),('11','Escenarios y sensibilidad'),('12','Compras por origen y proveedores'),('13','Despiece de compras · primera parte'),('14','Despiece de compras · segunda parte'),('15','Parámetros, alcance y controles')]
     R.table(32,y,W,['Página','Contenido'],sections,[.6,6],rowh=18,font=9)
     for i in range(len(sections)):R.c.linkRect('', 'page'+str(i+1),(32,y-22-(i+1)*18,R.w-32,y-22-i*18),relative=0,thickness=0)
     R.para(32,123,W,'Alcance del flujo: '+scope+'. El Gantt y las compras conservan sus propios filtros capturados. Las simulaciones mantienen el horizonte completo y los últimos supuestos aplicados.',8)
@@ -224,18 +235,26 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
     R.end()
     # 01 — Exact scope, funding distinction and audit flags.
     y=R.page('Plan técnico de inversión y flujo de caja','PROYECTO EÓLICO 80 kW · Desembolsos planificados, no aportes recibidos ni ejecución real · USD netos sin IVA')
-    y=R.kpis(y,[('Flujo del alcance',money(total),scope),('Capital del horizonte',money(proposal),f"Monte Carlo · P{int(r['confidence'])} · horizonte completo"),('Reserva sobre la base',money(reserve),'No se suma nuevamente a la contingencia'),('Horizonte publicado',str(data['weekly'].date.nunique())+' semanas',when(data['weekly'].date.min())+' a '+when(data['weekly'].date.max()))])
+    y=R.kpis(y,[('Presupuesto base',money(data['funding']['base']),'Sin contingencia · proyecto completo'),
+        ('Contingencia adicional',money(reserve),'Monte Carlo · P'+str(int(r['confidence']))+' · '+num(data['funding']['rate']*100)+' % de la base'),
+        ('Total a solicitar',money(proposal),'Presupuesto base + contingencia adicional'),
+        ('Calendario de pagos',str(data['weekly'].date.nunique())+' semanas',when(data['weekly'].date.min())+' a '+when(data['weekly'].date.max()))])
     R.chart(32,y-207,W,205,w);y-=228
-    R.para(32,y,W,'Base de cálculo: importes semanales publicados por categoría. Los totales y las categorías de este PDF siguen los filtros del gráfico capturados al descargar. El capital Monte Carlo y los cuatro modelos corresponden al horizonte completo, con sus últimos supuestos aplicados.',9)
+    R.para(32,y,W,'Gráfico: '+money(total)+' · '+scope+'. Los KPI de presupuesto, contingencia y total a solicitar corresponden al proyecto completo. El gráfico distribuye la contingencia en las fechas base; el calendario simulado puede incluir retrasos.',8.5)
     R.para(32,y-43,W,'Integridad: '+str(len(data.get('issues',[])))+' observaciones de flujo; '+str(len(data.get('detail_issues',[])))+' de Gantt; '+str(len(data.get('purchase_issues',[])))+' de compras. Documento generado '+generated+'.',8)
     R.end()
     # 05 — Schedule immediately after the investment summary.
-    y=R.page('Gantt y secuencia técnica del proyecto','Intervalos publicados · filtros del Gantt capturados al descargar · vista impresa consolidada por categoría')
+    milestones_only=getattr(R,'milestones_only',False)
+    y=R.page('Gantt y secuencia técnica del proyecto',
+        'Hitos declarados · fechas publicadas · filtros del Gantt capturados al descargar' if milestones_only else
+        'Intervalos publicados · filtros del Gantt capturados al descargar · vista impresa consolidada por categoría')
     gantt=gantt_activities(data,states.get('gantt') or {});dated=[a for a in gantt if a['dated']]
     first=min((a['start'] for a in dated),default=None);last=max((a['end'] for a in dated),default=None)
     y=R.kpis(y,[('Actividades del Gantt',str(len(gantt)),str(len(dated))+' con intervalo válido'),('Primer inicio',when(first),'Fecha programada de la fuente'),('Último término',when(last),'Puede superar el horizonte de pagos'),('Hitos declarados',str(sum(a['milestone'] for a in dated)),'Duración cero o actividad identificada como hito')])
     R.gantt(32,y-265,W,255,gantt)
-    R.para(32,87,W,'Las bandas representan el intervalo entre el primer inicio y el último término de cada categoría; los trazos internos corresponden a actividades. No implican ocupación continua, avance real ni ruta crítica. El detalle completo y los filtros permanecen disponibles en el Gantt interactivo.',8)
+    R.para(32,87,W,
+        'Cada fila muestra un hito declarado, su categoría y su fecha de término publicada. Los rombos conservan el color de la categoría. Se incluyen actividades de duración cero o cuyo nombre comienza por «Hito»; no se infiere cumplimiento real ni ruta crítica.' if milestones_only else
+        'Las bandas representan el intervalo entre el primer inicio y el último término de cada categoría; los trazos internos corresponden a actividades. No implican ocupación continua, avance real ni ruta crítica. El detalle completo y los filtros permanecen disponibles en el Gantt interactivo.',8)
     R.para(32,53,W,'Diferencia de alcance: este gráfico refleja los filtros propios del Gantt. Los importes del resumen anterior conservan los filtros del flujo; el capital Monte Carlo corresponde al horizonte completo.',7)
     R.end()
     # 02 — Every week, not just the major payments.
@@ -260,23 +279,23 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
         rowsc.append([name,money(value),num(value/total*100)+' %' if total else '—',str(len(linked)),num(sum(hh)) if hh else 'No informado'])
     y=R.table(32,y,W,['Categoría','Desembolso USD','% alcance','Actividades','HH declaradas'],rowsc[:20],[2.5,1.3,1,1,1.2],{1,2,3,4},rowh=18,font=8.5,rowcolors=[category_color(row[0]) for row in rowsc[:20]])
     R.text(38,y-27,'TOTAL CONCILIADO',9,INK,True);R.right(R.w-38,y-27,money(total),12,INK,True)
-    R.para(32,y-55,W,'Las categorías con importe cero no aparecen. La contingencia se presenta como categoría solo si está incluida y tiene importe. No se interpreta la suma de HH como avance físico; las actividades de base mes, unidad o kilogramo conservan su unidad original.',8)
+    R.para(32,y-55,W,'Contingencia aplicada: '+num(model['contingencyRate']*100)+' % sobre cada categoría, incluida Compras. Los importes ya incluyen su reserva; no se suma otra categoría de contingencia. Las HH, cantidades y unidades conservan sus valores originales y no representan avance físico.',8)
     R.end()
     # 05 — Traceable top exposure activities, no invented progress.
     y=R.page('Vinculación técnica con el Gantt','Actividades ordenadas por desembolso del alcance · fechas y duración publicadas; el pago no mide avance físico')
-    picked=acts[:17];rowsa=[[a['id'],a['label'],when(a.get('start')),when(a.get('end')),num(a.get('duration'),0),money(a['selectedPayment']),money(a.get('includedCost'))] for a in picked]
-    y=R.table(32,y,W,['ID','Actividad / alcance técnico','Inicio','Término','Sem','Pago alcance','Costo actividad'],rowsa,[.65,3.3,1,1,.4,1.2,1.2],{4,5,6},rowh=18,font=7.7,rowcolors=[category_color(a['category']) for a in picked])
-    R.para(32,y-20,W,f'Se detallan {len(picked)} de {len(acts)} actividades con pagos en el alcance. La columna de costo de actividad conserva el total Gantt completo; no debe sumarse al pago del alcance. Los nombres se abrevian para impresión y mantienen su ID de trazabilidad.',8)
+    picked=acts[:17];rowsa=[[a['id'],a['label'],when(a.get('start')),when(a.get('end')),num(a.get('duration'),0),money(a.get('includedCost')),num(model['contingencyRate']*100)+' %',money(a.get('reportPlannedCost')),money(a['selectedPayment'])] for a in picked]
+    y=R.table(32,y,W,['ID','Actividad / alcance técnico','Inicio','Término','Sem','Base actividad','Conting. %','Total actividad','Pago alcance'],rowsa,[.6,2.8,.9,.9,.4,1.1,.7,1.1,1.1],{4,5,6,7,8},rowh=18,font=7.3,rowcolors=[category_color(a['category']) for a in picked])
+    R.para(32,y-20,W,f'Se detallan {len(picked)} de {len(acts)} actividades con pagos en el alcance. Total actividad = base Gantt más contingencia Monte Carlo; no se suma al pago del alcance. El mismo porcentaje se aplica a todas las actividades, incluida Compras. Los nombres conservan su ID de trazabilidad.',8)
     R.para(32,y-64,W,'OBSERVACIONES GANTT: '+(' · '.join(data.get('detail_issues',[])[:3] or ['Sin diferencias detectadas en las conciliaciones disponibles.']))[:280],8)
     R.end()
     # 06 — Applied simulation, full scope explicit, no reusing stale proposals.
-    y=R.page('Monte Carlo · dimensionamiento del capital','Horizonte completo de pagos semanales sin contingencia publicada · moneda de impresión USD · últimos supuestos aplicados')
-    y=R.kpis(y,[('Base simulada',money(r['base']*factor),str(r['included'])+' pagos por categoría/semana'),('Plan P'+str(int(r['confidence'])),money(proposal),'Reserva '+money(reserve)),('Cobertura de trayectoria',num(r['path_coverage']*100)+' %','Todas las fechas simultáneamente'),('Muestras y semilla',num(r['samples'],0),str(r['seed'])+' · '+monte.get('preset',''))])
+    y=R.page('Monte Carlo · dimensionamiento del capital','Horizonte completo de pagos semanales sin contingencia · moneda de impresión USD · últimos supuestos aplicados')
+    y=R.kpis(y,[('Presupuesto base',money(r['base']*factor),str(r['included'])+' pagos por categoría/semana'),('Total a solicitar · P'+str(int(r['confidence'])),money(proposal),'Contingencia adicional '+money(reserve)),('Cobertura de trayectoria',num(r['path_coverage']*100)+' %','Todas las fechas simultáneamente'),('Muestras y semilla',num(r['samples'],0),str(r['seed'])+' · '+monte.get('preset',''))])
     settings=r['settings'];assumptions='Sobrecosto triangular '+ '/'.join(num(v) for v in settings['overrun'])+' %; imprevisto '+ '/'.join(num(v) for v in settings['incident'])+' %; P(imprevisto) '+num(settings['incident_probability'])+' %; P(retraso) '+num(settings['delay_probability'])+' %; máximo '+str(settings['max_delay'])+' meses; costo de retraso '+num(settings['delay_cost'])+' %/mes.'
     y=R.para(32,y,W,assumptions,8)-16
     rm=r['monthly'];rowsr=[[month(row['Mes']),money(row['Base calendarizada']*factor),money(row['Inversión propuesta']*factor),money(row['Inversión acumulada']*factor)] for _,row in rm.iterrows()]
     y=R.table(32,y,W,['Mes','Base USD','Inversión propuesta USD','Capital acumulado USD'],rowsr[:18],[1,1.5,1.8,1.8],{1,2,3},rowh=min(13,(y-117)/max(len(rowsr[:18]),1)),font=8)
-    R.para(32,65,W,'La propuesta mensual es la diferencia de cuantiles acumulados y concilia con el capital del horizonte. Supone que el capital no utilizado se conserva. P'+str(int(r['confidence']))+' del total no equivale a la cobertura de toda la trayectoria. No se descuenta caja disponible, aportes futuros ni ingresos.',7.5)
+    R.para(32,65,W,'La propuesta mensual es la diferencia de cuantiles acumulados y concilia con el total a solicitar. Supone que el capital no utilizado se conserva. P'+str(int(r['confidence']))+' del total no equivale a la cobertura de toda la trayectoria. No se descuenta caja disponible, aportes futuros ni ingresos.',7.5)
     R.end()
     # 07 — Other methods and conditional sensitivity, never mislabeled probabilities.
     y=R.page('Escenarios y sensibilidad de la inversión','Cuatro métodos sobre la misma base · los métodos no aplicados usan sus valores iniciales identificados')
@@ -328,7 +347,7 @@ def build_project_pdf(data,states,monte,bundle,currency='USD',fx=980.):
         if a.get('kind')=='percent':return num(v*100)+' %' if finite(v) else 'Sin dato'
         return num(v) if finite(v) else safe(v)
     paramrows=[[a.get('label',a.get('name','Parámetro')),param_value(a),a.get('unit',''),a.get('cell','')] for a in general]
-    y=R.table(32,y,W,['Parámetro publicado','Valor original','Unidad','Celda fuente'],paramrows,[2.8,1.5,1,.8],rowh=19,font=8)-20
+    y=R.table(32,y,W,['Parámetro de planificación','Valor aplicado','Unidad','Referencia'],paramrows,[2.8,1.5,1,.8],rowh=19,font=8)-20
     R.text(32,y,'CONCILIACIÓN Y DIFERENCIAS DETECTADAS',9,INK,True);y-=14
     notes=[*data.get('issues',[]),*data.get('detail_issues',[]),*data.get('purchase_issues',[])]
     if not notes:notes=['Sin diferencias en los controles automáticos disponibles; esto no equivale a una auditoría financiera.']

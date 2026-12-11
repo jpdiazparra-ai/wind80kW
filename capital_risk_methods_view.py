@@ -14,6 +14,7 @@ from capital_risk_view import _chart, _figures, _method, risk_controls, NAVY, TE
 from display_currency import amount, currency_code
 from capital_risk_state import applied_inputs, save_inputs
 from risk_assumptions_html import assumptions_html
+from html_download import html_download_button
 
 SLUGS = {'Pruebas de estrés':'estres', 'Sensibilidad tornado':'tornado', 'Sensibilidad Sobol':'sobol'}
 
@@ -99,7 +100,7 @@ def _outputs(method,turbine,result,cards,detail,figures,analysis_tab,notes,assum
     left,right=st.columns(2)
     filename='inversion_'+SLUGS[method]+'_'+turbine.replace(' ','_')+'_'+currency_code()
     with left: st.download_button('Descargar resultados · CSV',exported.to_csv(index=False).encode('utf-8-sig'),file_name=filename+'.csv',mime='text/csv',key=prefix+'_csv',on_click='ignore')
-    with right: st.download_button('Descargar simulación · HTML',_report(method,turbine,result,cards,monthly,detail,figures,notes,assumptions,indices).encode('utf-8'),file_name=filename+'.html',mime='text/html',key=prefix+'_html',on_click='ignore')
+    with right: html_download_button(_report(method,turbine,result,cards,monthly,detail,figures,notes,assumptions,indices).encode('utf-8'),file_name=filename+'.html',key=prefix+'_html',help='Descargar '+method+' con los supuestos aplicados.')
 
 
 COMMON_NOTES=[

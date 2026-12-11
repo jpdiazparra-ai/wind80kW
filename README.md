@@ -1,4 +1,4 @@
-# wind80kW · Axial Energy
+# wind80kW · Ventorq Technologies
 
 Aplicación Streamlit de ingeniería, inversión y planificación para turbinas de 10 y 80 kW. Esta carpeta contiene la versión actual del código y los recursos que utiliza, lista para continuar el desarrollo como proyecto independiente.
 
@@ -17,17 +17,19 @@ Abrir http://localhost:8501. Las fuentes publicadas de Google Sheets se consulta
 
 ## Funciones
 
-La pestaña **Flujos del proyecto · mensual y semanal** inicia con el ensamble 3D del archivo `ENSAMBLE TURBINA 80KW 03-12-26.IFC`: 2.082 elementos IFC convertidos, controles de vista, giro, zoom, aislamiento de conjuntos y consulta de piezas. La geometría comprimida y Three.js están incluidos y funcionan sin conexión en el HTML completo.
+El subbloque **Presupuesto, caja y compras** abre directamente los flujos del proyecto, sin la pestaña retirada «Calendario actual · Costos». Inicia con el ensamble 3D del archivo `ENSAMBLE TURBINA 80KW 03-12-26.IFC`: 2.082 elementos IFC convertidos, controles de vista, giro, zoom, aislamiento de conjuntos y consulta de piezas. La geometría comprimida y Three.js están incluidos y funcionan sin conexión en el HTML completo.
 
 - Ingeniería, validación tecnológica y evaluación financiera de 10 y 80 kW.
 - Capital, costos, hitos, control PMO y calendario de desembolsos.
-- Flujos semanales y mensuales del proyecto, vista acumulada y detalle por categoría y componente.
+- Flujos semanales y mensuales del proyecto, vista acumulada y detalle por categoría y componente. La contingencia procede de Monte Carlo: `(total a solicitar / presupuesto base sin contingencia - 1) × 100`; se asigna a cada actividad y categoría, incluida Compras. Se muestran base, reserva y total, sin duplicar la reserva ni usar el porcentaje de la URL.
 - Monte Carlo, pruebas de estrés, sensibilidad tornado y Sobol, con informes HTML individuales y generales.
 - Simulador VAWT completo, modelos 3D, análisis de pala, límites de diseño y costos.
-- Despiece de compras, parámetros publicados y descarga HTML completa del proyecto.
-- Colores de categoría compartidos entre barras, Gantt, tablas y PDF mediante `data/project_category_colors.json`; permanecen iguales al ordenar o filtrar.
-- Gantt técnico interactivo encima de las simulaciones: categorías, actividades, filtros de responsable, escalas temporales y ficha de referencias. Incluido en la descarga HTML completa.
-- Botón flotante PDF junto a la descarga HTML: informe técnico vectorial de hasta 15 páginas con portada, índice enlazado, introducción y objetivos, filtros capturados, flujo semanal/mensual, categorías, Gantt, simulaciones, análisis de compras por origen/proveedor, parámetros y controles de calidad. Los meses del PDF se agregan desde la base semanal para conservar la conciliación; las simulaciones mantienen el horizonte completo y sus supuestos aplicados.
+- Despiece de compras, parámetros publicados y descarga HTML completa del proyecto. Las vistas de inversión, Gantt, compras, parámetros y simulaciones comparten el mismo estilo de botón de descarga HTML; cada exportación conserva su alcance y selección.
+- Navegación por bloques y subbloques con títulos descriptivos y un listado de lo que se puede consultar. La categoría seleccionada del flujo se distingue con un fondo rojo tenue y una marca lateral.
+- SUB BLOQUE 5: botón flotante «Descargar vista HTML» en sus diez pestañas. Exporta solo la pestaña activa con gráficos interactivos, tablas completas, desplegables y selecciones como referencia. En Evaluación 80 kW comienza en 01 Resultados y valorización. Archivo autónomo para uso sin conexión.
+- Colores de categoría compartidos entre barras, Gantt y tablas de la página mediante `data/project_category_colors.json`; permanecen iguales al ordenar o filtrar.
+- Gantt técnico interactivo encima de las simulaciones: categorías, actividades, filtros de responsable, escalas temporales y ficha de referencias. Escala inicial y restablecimiento en semanas. Incluido en la descarga HTML completa.
+- Botón flotante PowerPoint junto a la descarga HTML: presentación PPTX de 18 diapositivas: conserva las 15 secciones del informe PDF original e intercala después de la introducción el ensamble completo (4), el despiece de rotor y estructura en seis paneles (5), y el eje y tren de potencia en dos paneles (6). Las vistas proceden del IFC original y se reencuadran individualmente; índice navegable y numeración actualizados. Incluye portada, imagen capturada del ensamble IFC, identidad Ventorq Technologies en grafito, marfil y cobre, flujo semanal/mensual, Gantt, simulaciones, compras, parámetros y trazabilidad. Conserva filtros independientes y supuestos aplicados; las simulaciones mantienen el horizonte completo. El HTML completo alinea todas las secciones al mismo ancho.
 - Compras: mapas de calor de precio/plazo y holgura de entrega por componente, sensibilidad por variable y descarga HTML del escenario filtrado. La orden y el costo por atraso son supuestos editables; no alteran la tabla publicada ni se suman al flujo o a Monte Carlo.
 
 ## Organización
@@ -41,7 +43,7 @@ La pestaña **Flujos del proyecto · mensual y semanal** inicia con el ensamble 
 - `assets/`: estilos, componentes y plantillas HTML/JavaScript.
 - `tests/`: pruebas y datos de prueba para continuar el desarrollo.
 
-Los importes del calendario se obtienen de las columnas publicadas de Costos según los filtros del tablero. Los supuestos de las simulaciones son editables y se conservan en sus descargas; no reemplazan los datos originales.
+Los flujos del proyecto proceden de la hoja Flujo semanal y conservan la base y el calendario publicados. La contingencia adicional procede del Monte Carlo aplicado. Los supuestos de las simulaciones son editables y se conservan en sus descargas; no reemplazan los datos originales.
 
 ## Pruebas
 

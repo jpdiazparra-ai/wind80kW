@@ -1,4 +1,4 @@
-"""Published project flow: one HTML chart and its category breakdown."""
+"""Project base flow with Monte Carlo reserve and category allocations."""
 import json
 import re
 import math
@@ -15,7 +15,7 @@ from display_currency import currency_code,exchange_rate
 
 
 def project_simulation_cash(data,currency='USD',fx=980.):
-    """Simulate original weekly/category payments; contingency is not a new cost."""
+    """Simulate original base payments; exclude published and allocated contingency."""
     if currency not in ('USD','CLP') or not math.isfinite(fx) or fx<=0:
         raise ValueError('Moneda o tipo de cambio inválido.')
     rows=data['weekly'].copy()
@@ -39,7 +39,7 @@ def flow_payload(data):
         return result.to_dict('records')
     return dict(categoryColors=category_palette(),weekly=records(data['weekly']),monthly=records(data['monthly']),totals=data['totals'],
         base=data['base'],total=data['total'],fetched=data.get('fetched',''),url=data.get('url',''),issues=data['issues'],
-        activities=data.get('activities',[]),detailIssues=data.get('detail_issues',[]))
+        activities=data.get('activities',[]),detailIssues=data.get('detail_issues',[]),funding=data.get('funding'))
 
 
 @st.cache_resource
@@ -50,7 +50,8 @@ def build_flow_html(payload):
     raw=json.dumps(payload,ensure_ascii=False,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')
     template=Path(__file__).with_name('assets').joinpath('project_flow.html').read_text()
     replacements={'FLOW_DATA':raw,'PLOTLY_LIBRARY':plotly_library(),'CATEGORY_HELPERS':category_helpers()}
-    return re.sub(r'__(FLOW_DATA|PLOTLY_LIBRARY|CATEGORY_HELPERS)__',lambda m:replacements[m[1]],template)
+    from html_download import style_html_export
+    return style_html_export(re.sub(r'__(FLOW_DATA|PLOTLY_LIBRARY|CATEGORY_HELPERS)__',lambda m:replacements[m[1]],template))
 
 
 @st.cache_resource
@@ -68,14 +69,18 @@ def render_project_flow(refresh_nonce=0):
     if data['issues']:st.warning('Revisar conciliación de la publicación: '+' · '.join(data['issues']))
     flow_slot=st.container()
     from project_gantt_view import render_project_gantt
-    gantt_html=render_project_gantt(data,report_channel=channel)
+    gantt_slot=st.container()
     from project_risk_view import render_project_simulations
     try:cash=project_simulation_cash(data,currency_code(),exchange_rate())
     except ValueError as exc:st.info('No se pudieron preparar las simulaciones: '+str(exc));return
     with st.expander('Simulaciones de inversión · Monte Carlo y sensibilidad',expanded=False):
         analyses=render_project_simulations(cash)
     risk_data=analyses['monte']
-    payload=flow_payload(data);payload['reportChannel']=channel
+    from project_funding_plan import build_funding_plan
+    try:plan=build_funding_plan(data,risk_data,currency_code(),exchange_rate())
+    except ValueError as exc:st.error('No se pudo distribuir la contingencia: '+str(exc));return
+    with gantt_slot:gantt_html=render_project_gantt(plan,report_channel=channel)
+    payload=flow_payload(plan);payload['reportChannel']=channel
     if risk_data:
         result=risk_data['result']
         payload['simulation']={k:result[k] for k in ['proposed','base','reserve','confidence','samples','seed']}
@@ -86,9 +91,9 @@ def render_project_flow(refresh_nonce=0):
     from project_purchases_view import render_project_purchases
     purchases_html=render_project_purchases(data,report_channel=channel)
     from project_parameters_view import render_project_parameters
-    parameters_html=render_project_parameters(data)
+    parameters_html=render_project_parameters(plan)
     from project_complete_report import render_complete_download
     from capital_risk_summary import resolved_inputs
     from project_risk_view import saved_project_inputs
-    pdf_context=dict(data=data,cash=cash,configs=resolved_inputs(saved_project_inputs()),monte=risk_data,currency=currency_code(),fx=exchange_rate())
+    pdf_context=dict(data=plan,cash=cash,configs=resolved_inputs(saved_project_inputs()),monte=risk_data,currency=currency_code(),fx=exchange_rate())
     render_complete_download(html,analyses['html'],purchases_html,channel,parameters_html,pdf_context=pdf_context,gantt_html=gantt_html,turbine_html=turbine_html)

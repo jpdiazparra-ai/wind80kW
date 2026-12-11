@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from valuation_html_export import export_dataframe, export_plotly_chart
 
 from display_currency import amount, currency_code, exchange_rate
 
@@ -93,5 +94,5 @@ def render_projection_matrix(frame, fields, *, key, title='Proyección anual', t
         matrix.append({'Indicador':label, 'Unidad':'equipos' if kind=='n' else '%' if kind=='p' else currency_code(),
             **{str(row['Año']):format_value(row[field]) for _, row in frame.iterrows()}})
     with st.expander('Tabla completa · copiar y descargar'):
-        st.dataframe(pd.DataFrame(matrix), hide_index=True, use_container_width=True,
+        export_dataframe(pd.DataFrame(matrix), hide_index=True, use_container_width=True,
             height=min(540, 38+len(matrix)*35), key=key+'_source_table')

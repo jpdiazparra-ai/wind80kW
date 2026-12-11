@@ -1,0 +1,14 @@
+/* One download action across embedded reports and native Streamlit controls. */
+button.html-download-action,[class*="st-key-html_export_"] button{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+ min-height:36px!important;padding:9px 15px!important;border:1px solid #3a5c69!important;
+ border-radius:6px!important;background:#3a5c69!important;color:#fff!important;
+ font:650 11px/1.4 system-ui,sans-serif!important;white-space:nowrap;
+ box-shadow:none!important;cursor:pointer;transition:background .15s,border-color .15s;
+}
+button.html-download-action:hover,[class*="st-key-html_export_"] button:hover{background:#294c5a!important;border-color:#294c5a!important;color:#fff!important}
+button.html-download-action:focus-visible,[class*="st-key-html_export_"] button:focus-visible{outline:2px solid #936747;outline-offset:3px}
+[class*="st-key-html_export_"]{width:fit-content!important;max-width:100%;margin-left:auto}
+[class*="st-key-html_export_"] button p{color:inherit!important;font-size:11px!important;font-weight:650!important;line-height:1.4!important;margin:0!important}
+@media(max-width:520px){button.html-download-action,[class*="st-key-html_export_"] button{min-height:40px!important;white-space:normal}}
+@media print{button.html-download-action,[class*="st-key-html_export_"]{display:none!important}}

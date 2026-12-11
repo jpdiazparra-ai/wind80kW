@@ -31,11 +31,11 @@ SOURCE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQOSK1DE0sEuK5Cl-bIahO
 SHEETS = {'Resumen': '1915913369', 'Plan': '1067836629', 'Costos': '1676526428', 'Revision': '570299566', 'Desembolsos': '552718655'}
 MONTHS = {'ene':'01','feb':'02','mar':'03','abr':'04','may':'05','jun':'06','jul':'07','ago':'08','sept':'09','sep':'09','oct':'10','nov':'11','dic':'12'}
 VIEWS = [
-    ('capital', 'SUB BLOQUE 1', 'Estrategia de Capital y Costos', 'Dimensiona el presupuesto y la caja pendiente, programa los desembolsos y revisa el costo comercial por sistema y paquete.'),
-    ('technical', 'SUB BLOQUE 2', 'Ejecución Técnica y Ruta de Hitos', 'Sigue el avance de ingeniería, los hitos y el cronograma; identifica desvíos, dependencias y evidencia de cierre.'),
-    ('pmo', 'SUB BLOQUE 3', 'Gobernanza de Costos y Control PMO', 'Evalúa aprobaciones, conciliación y trazabilidad de los costos para priorizar las decisiones de control del proyecto.'),
-    ('valuation', 'SUB BLOQUE 4', 'Caso de Inversión · 10 kW', 'Examina el caso exclusivo de 10 kW: valorización, inversión y socios, fabricación, operación y caja.'),
-    ('valuation80', 'SUB BLOQUE 5', 'Caso de Inversión · 80 kW', 'Examina la rentabilidad del caso exclusivo de 80 kW, su inversión, fabricación, desarrollo industrial y necesidades de caja.'),
+    ('capital', 'SUB BLOQUE 1', 'Presupuesto, caja y compras', 'Calcula el capital a solicitar y revisa cuándo se necesita, sus riesgos y el detalle de compras.'),
+    ('technical', 'SUB BLOQUE 2', 'Hitos y avance de ingeniería', 'Consulta el cronograma, los responsables, las dependencias y la evidencia de cierre de las actividades.'),
+    ('pmo', 'SUB BLOQUE 3', 'Costos y control del proyecto', 'Identifica presupuestos por aprobar, registros por conciliar y acciones pendientes de control.'),
+    ('valuation', 'SUB BLOQUE 4', 'Inversión y socios · 10 kW', 'Revisa el valor del negocio, los aportes y las participaciones, junto con resultados y caja del caso 10 kW.'),
+    ('valuation80', 'SUB BLOQUE 5', 'Inversión y socios · 80 kW', 'Evalúa rentabilidad, aportes y socios, fabricación, activos, desarrollo industrial y caja del caso 80 kW.'),
 ]
 
 
@@ -972,7 +972,7 @@ def render_analysis_option(refresh_nonce, render_navigation):
     with st.container(key='analysis_option'):
         st.html('<style>'+Path(__file__).with_name('assets').joinpath('analysis_option.css').read_text()+'</style>')
         def choose(value):st.session_state['option4_view']=value
-        render_navigation(VIEWS,st.session_state.get('option4_view'),choose,'option4_subnav',heading='Del capital a la creación de valor',description='Explora las cinco dimensiones de decisión: capital, ejecución, control, negocio conjunto e inversión exclusiva de 80 kW.',variant='secondary')
+        render_navigation(VIEWS,st.session_state.get('option4_view'),choose,'option4_subnav',heading='¿Qué necesitas revisar del proyecto?',description='Cada vista reúne información para una decisión: financiar, ejecutar, controlar costos o evaluar una inversión.',variant='secondary')
         view=st.session_state.get('option4_view')
         if view is None:
             st.info('Selecciona una vista para revisar capital, avance técnico, costos o valorización financiera.')
@@ -986,11 +986,7 @@ def render_analysis_option(refresh_nonce, render_navigation):
             return
         if view == 'capital':
             st.subheader(next(item[2] for item in VIEWS if item[0] == view))
-            current_tab=render_disbursement_calendar(refresh_nonce)
-            # The legacy milestone cards and downstream panels belong only to
-            # Calendario actual. They must not appear below Flujos del proyecto.
-            with current_tab:
-                render_workbook_analysis(view,refresh_nonce)
+            render_disbursement_calendar(refresh_nonce)
             return
         render_workbook_analysis(view,refresh_nonce)
 
