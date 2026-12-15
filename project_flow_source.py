@@ -12,7 +12,9 @@ import pandas as pd
 import requests
 import streamlit as st
 
-SOURCE='https://docs.google.com/spreadsheets/d/e/2PACX-1vR_Clz166ew2JTzt7IDNy6bjgsgvSMDpXYWCv4EWU8i5ljktveNDoSDjdf9qSgXNZL8lRT2zh6TuPuC/pub?output=csv'
+from project_sources import SOURCE_80, PROJECT_SOURCES
+
+SOURCE=SOURCE_80
 ROOT=SOURCE.split('?')[0]
 NS={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 def read_sheets(content):
@@ -218,15 +220,17 @@ def parse_published_flow(content):
 
 
 @st.cache_data(ttl=60,max_entries=4,show_spinner=False)
-def load_project_flow(refresh_nonce=0):
+def load_project_flow(refresh_nonce=0,source=SOURCE):
+    if source not in PROJECT_SOURCES.values():raise ValueError('Fuente de proyecto no reconocida.')
+    root=source.split('?')[0]
     headers={'Cache-Control':'no-cache','Pragma':'no-cache'}
-    response=requests.get(ROOT+'html',headers=headers,timeout=(10,40));response.raise_for_status()
+    response=requests.get(root+'html',headers=headers,timeout=(10,40));response.raise_for_status()
     gids=[]
     for name,gid in re.findall(r'items\.push\(\{\s*name:\s*("(?:\\.|[^"\\])*")[^}]*?\bgid:\s*"(-?\d+)"',response.text,re.S):
         name=json.loads(re.sub(r'\\x([0-9a-fA-F]{2})',lambda m:r'\u00'+m[1],name))
         if name.casefold().strip()=='flujo semanal':gids.append(gid)
     if len(set(gids))!=1:raise ValueError('No se encontró una única pestaña Flujo semanal en el enlace indicado.')
-    response=requests.get(ROOT,params={'output':'xlsx','_cb':str(refresh_nonce)+'_'+str(time.time_ns())},headers=headers,timeout=(10,60));response.raise_for_status()
+    response=requests.get(root,params={'output':'xlsx','_cb':str(refresh_nonce)+'_'+str(time.time_ns())},headers=headers,timeout=(10,60));response.raise_for_status()
     result=parse_published_flow(response.content)
-    result.update(url=ROOT+'?output=csv&gid='+gids[0],source=SOURCE,fetched=datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M:%S'))
+    result.update(capacity_kw=80 if source==SOURCE_80 else 30,url=root+'?output=csv&gid='+gids[0],source=source,fetched=datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M:%S'))
     return result

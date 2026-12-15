@@ -1,6 +1,6 @@
 """Technical PowerPoint with three IFC slides directly after the introduction.
 
-The original 15 sections retain their calculations and filters from the PDF.
+The sixteen source sections retain their calculations and filters from the PDF.
 The complete assembly and two panel-based parts views occupy slides 4–6.
 The production export stays self-contained in the Python Streamlit service.
 """
@@ -22,6 +22,7 @@ from reportlab.platypus import Paragraph
 import pandas as pd
 
 from project_pdf_report import Report, build_project_pdf, safe
+from project_sources import project_capacity
 from project_report_style import PPTX_COMPANY as COMPANY,INK,SECONDARY,ACCENT,MUTED,LINE,PALE,PAPER,BAND,MASTHEAD,MASTHEAD_MUTED
 from project_pdf_report import month, when, category_color
 
@@ -119,30 +120,53 @@ class PowerPointReport(Report):
     milestones_only=True
 
     def gantt(self,x,y,w,h,activities):
-        milestones=sorted((a for a in activities if a.get('dated') and a.get('milestone')),
-                          key=lambda a:(a['end'],str(a['id'])))
+        milestones=sorted((a for a in activities if a.get('dated') and a.get('milestone')),key=lambda a:(a['end'],str(a['id'])))
         if not milestones:
-            self.para(x,y+h,w,'No hay hitos declarados con fechas válidas en los filtros del Gantt.')
-            return
-        start=min(pd.Timestamp(a['end']) for a in milestones)-pd.Timedelta(days=14)
-        end=max(pd.Timestamp(a['end']) for a in milestones)+pd.Timedelta(days=20)
-        left=x+285;right=x+w-12;bottom=y+35;top=y+h-18
-        span=max((end-start).total_seconds(),86400)
-        xx=lambda d:left+(pd.Timestamp(d)-start).total_seconds()/span*(right-left)
-        for d in pd.date_range(start.to_period('M').start_time,end,freq='MS'):
-            if d<start:continue
-            pos=xx(d);self.c.setStrokeColor(colors.HexColor(LINE));self.c.setLineWidth(.5)
-            self.c.line(pos,bottom,pos,top);self.text(pos+2,top+7,month(d),6.5,MUTED)
-        rh=(top-bottom)/len(milestones)
-        for i,a in enumerate(milestones):
-            yy=top-(i+.5)*rh;col=category_color(a.get('category') or 'Sin categoría')
-            self.text(x,yy+2,str(a['id'])+' · '+str(a['label'])[:43],7.5,INK,True)
-            self.text(x,yy-7,str(a.get('category') or 'Sin categoría')[:43],6.5,MUTED)
-            self.right(left-10,yy-2,when(a['end']),7,MUTED)
-            mx=xx(a['end']);self.c.setFillColor(colors.HexColor(col));path=self.c.beginPath()
-            path.moveTo(mx,yy+4);path.lineTo(mx+4,yy);path.lineTo(mx,yy-4);path.lineTo(mx-4,yy);path.close()
-            self.c.drawPath(path,fill=1,stroke=0);self.rule(x,yy-rh/2,w,LINE)
-        self.text(x,y+12,'HITO / CATEGORÍA / FECHA · ROMBO: FECHA DE TÉRMINO PUBLICADA',6.5,MUTED)
+            self.para(x,y+h,w,'No hay hitos declarados con fechas válidas en los filtros del Gantt.');return
+        groups={}
+        for a in milestones:
+            project=a.get('project') or ('80 kW' if str(a['id']).startswith('80-') else '30 kW' if str(a['id']).startswith('30-') else 'Proyecto')
+            groups.setdefault(project,[]).append(a)
+        if len(groups)==2:
+            panels=sorted(groups.items(),key=lambda pair:0 if pair[0]=='80 kW' else 1)
+        elif len(milestones)>10:
+            half=math.ceil(len(milestones)/2);panels=[('Cronología · primera parte',milestones[:half]),('Cronología · segunda parte',milestones[half:])]
+        else:panels=[(next(iter(groups)),milestones)]
+        top=y+h+18;bottom=y-10;gap=16;cw=(w-gap*(len(panels)-1))/len(panels)
+        self.text(x,top+6,f'HITOS DEL PROYECTO · {len(milestones)} EN UNA SOLA LÁMINA',7,ACCENT,True)
+        for panel,(title,rows) in enumerate(panels):
+            left=x+panel*(cw+gap);header=25;rowh=(top-bottom-header)/len(rows)
+            self.rect(left,bottom,cw,top-bottom,PALE);self.rect(left,top-header,cw,header,INK)
+            self.text(left+11,top-16,title,11,PAPER,True);self.right(left+cw-11,top-15,str(len(rows))+' hitos',7.5,PAPER)
+            for i,a in enumerate(rows):
+                rowtop=top-header-i*rowh;middle=rowtop-rowh/2
+                self.rect(left+1,rowtop-rowh,cw-2,rowh,PAPER if i%2==0 else BAND)
+                self.rect(left+1,rowtop-rowh,3,rowh,category_color(a.get('category') or 'Sin categoría'))
+                label=str(a['label'])
+                for prefix in ['80 kW · ','30 kW · ']:
+                    if label.startswith(prefix):label=label[len(prefix):]
+                if label.startswith('HITO · '):label=label[7:]
+                elif label.startswith('Hito: '):label=label[6:]
+                text=str(a['id'])+' · '+label;self.notes.append(str(a['id'])+' · '+str(a['label'])+' · '+str(a.get('category') or ''))
+                width=cw-83;font=min(9.2,(rowh-1)/3)
+                def wrap(value,size):
+                    lines=[];line=''
+                    for word in value.split():
+                        candidate=(line+' '+word).strip()
+                        if line and pdfmetrics.stringWidth(candidate,'TechBold',size)>width:lines.append(line);line=word
+                        else:line=candidate
+                    if line:lines.append(line)
+                    return lines
+                lines=wrap(text,font)
+                while len(lines)>2 and font>6.4:font-=.2;lines=wrap(text,font)
+                if len(lines)>2:
+                    lines=lines[:2]
+                    while pdfmetrics.stringWidth(lines[-1]+'…','TechBold',font)>width:lines[-1]=lines[-1][:-1]
+                    lines[-1]+='…'
+                pitch=font*1.55;first=middle+(pitch/2 if len(lines)==2 else 0)-font*.35
+                for j,line in enumerate(lines):self.text(left+11,first-j*pitch,line,font,INK,True)
+                self.right(left+cw-10,middle-font*.35,when(a['end']),min(7.5,font),MUTED)
+                self.rule(left+5,rowtop-rowh,cw-10,LINE)
 
     def __init__(self,fetched,image=None,views=None):
         # Register the same metrics as the PDF without creating a PDF file.
@@ -157,19 +181,17 @@ class PowerPointReport(Report):
         self.deck=Presentation();self.deck.slide_width=Pt(self.w);self.deck.slide_height=Pt(self.h)
         self.deck.core_properties.title=COMPANY+' · Plan de inversión y desarrollo técnico · Proyecto eólico V80'
         self.deck.core_properties.author=COMPANY;self.slide=self.deck.slides.add_slide(self.deck.slide_layouts[6]);self.c=SlideCanvas(self)
-        self.notes=[];self.image=image;self.views=views or [];self.total_pages=18 if self.views else 15
+        self.notes=[];self.image=image;self.views=views or [];self.source_pages=self.base_pages
+        self.total_pages=self.source_pages+len(self.views)
         self.index_top=None
     def table(self,x,y,width,headers,rows,*args,**kwargs):
-        if self.page_number==2 and self.views:
-            titles=[r[1] for r in rows]
-            titles[3:3]=['Turbina V80 · ensamble completo','Turbina V80 · despiece de rotor y estructura','Turbina V80 · eje, soportes y tren de potencia']
-            rows=[(f'{i:02d}',title) for i,title in enumerate(titles,1)]
-            kwargs['rowh']=15
-            self.index_top=y
+        if self.page_number==2:
+            self.index_source_titles=[str(row[1]) for row in rows]
+            return y
         return super().table(x,y,width,headers,rows,*args,**kwargs)
     def para(self,x,y,w,text,size=9,color=MUTED):
         # Exactly the PDF line wrapping, written as editable PowerPoint text.
-        text=safe(text).replace('este PDF','este informe').replace('del PDF','del informe').replace('15 páginas técnicas','15 diapositivas técnicas')
+        text=safe(text).replace('este PDF','este informe').replace('del PDF','del informe').replace('16 páginas técnicas','16 diapositivas técnicas')
         p=Paragraph(escape(text).replace('\n','<br/>'),ParagraphStyle('body',fontName='Tech',fontSize=size,leading=size*1.55))
         _,height=p.wrap(w,1000)
         for i,line in enumerate(p.blPara.lines):
@@ -194,34 +216,33 @@ class PowerPointReport(Report):
         self.rect(0,self.h-4,self.w,4,ACCENT);self.rect(32,self.h-101,55,2,ACCENT)
         return y
     def end(self):
-        if self.page_number==1:self.decorate_cover()
+        if self.page_number==1:
+            from project_pptx_frontmatter import draw_cover
+            draw_cover(self)
+            self.slide.notes_slide.notes_text_frame.text='\n'.join(self.notes)
+            return
+        if self.page_number==2:
+            from project_pptx_frontmatter import draw_index
+            draw_index(self,self.index_source_titles)
         super().end()
         self.slide.notes_slide.notes_text_frame.text='\n'.join(self.notes)
-    def decorate_cover(self):
-        # Keep every source cover text item, but use the side rail for the IFC view.
-        self.rect(0,self.h-6,self.w,6,ACCENT)
-        self.rect(40,self.h-61,70,2,ACCENT)
-        if self.image:
-            pic=self.slide.shapes.add_picture(BytesIO(self.image),Pt(self.w-195),Pt(195),width=Pt(185),height=Pt(120))
-            # The viewer canvas is wide. Crop its blank side margins without
-            # changing or regenerating the user's turbine geometry/image.
-            iw,ih=pic.image.size;aspect=iw/ih;frame=185/120
-            if aspect>frame:pic.crop_left=pic.crop_right=(1-frame/aspect)/2
-            else:pic.crop_top=pic.crop_bottom=(1-aspect/frame)/2
-            self.text(self.w-180,274,'ENSAMBLE IFC · VISTA DEL ANÁLISIS',5.5,MUTED)
     def picture(self,raw,x,top,width,height):
         from PIL import Image
         with Image.open(BytesIO(raw)) as im:iw,ih=im.size
         scale=min(width/iw,height/ih);w,h=iw*scale,ih*scale
         return self.slide.shapes.add_picture(BytesIO(raw),Pt(x+(width-w)/2),Pt(top+(height-h)/2),width=Pt(w),height=Pt(h))
+    def view_title(self,view):
+        label='Turbina V80' if view.get('capacity_kw',80)==80 else 'Turbina 30 kW'
+        suffix={'assembled':'ensamble completo','exploded':'despiece de rotor y estructura','drive':'eje, soportes y tren de potencia'}
+        return label+' · '+suffix[view['kind']]
     def assembly_page(self,view):
-        self.page('Turbina V80 · ensamble completo',
+        self.page(self.view_title(view),
             'Arquitectura del conjunto · referencia visual antes del despiece por sistemas')
         self.picture(view['raw'],40,118,385,395)
         self.rect(455,100,1,350,LINE)
         x=480;w=self.w-x-38
         self.text(x,self.h-143,'DEL ENSAMBLE A SUS CONJUNTOS',9,ACCENT,True)
-        groups=[('01 / ROTOR','Palas, brazos y conjuntos asociados al rotor.'),
+        groups=[('01 / ROTOR Y CAPTACIÓN','Palas, brazos y conjuntos asociados al rotor.'+( ' Estator y álabes del diseño 30 kW.' if view.get('capacity_kw')==30 else '')),
                 ('02 / INTEGRACIÓN MECÁNICA','Eje, soportes y tren de potencia.'),
                 ('03 / SOPORTE ESTRUCTURAL','Torre, conexiones, fijaciones, fundación y morteros.')]
         yy=self.h-180
@@ -229,11 +250,11 @@ class PowerPointReport(Report):
             self.text(x,yy,title,9,INK,True);self.para(x,yy-12,w,body,9,MUTED);yy-=67
         self.text(x,yy,str(len(view['layers']))+' CONJUNTOS IFC',10,INK,True)
         self.text(x,yy-19,f'{sum(l["count"] for l in view["layers"]):,} elementos representados'.replace(',','.'),9,MUTED)
-        self.para(32,66,self.w-64,'Modelo de referencia: '+view.get('source','Ensamble IFC V80')+'. Las siguientes dos láminas aíslan los conjuntos para facilitar su identificación.',8,MUTED)
+        self.para(32,66,self.w-64,'Modelo de referencia: '+view.get('source','Ensamble IFC')+'. Las siguientes dos láminas aíslan los conjuntos de este mismo diseño para facilitar su identificación.',8,MUTED)
         self.end()
     def parts_page(self,view):
         overview=view['kind']=='exploded'
-        self.page('Turbina V80 · '+('rotor y estructura' if overview else 'eje, soportes y tren de potencia'),
+        self.page(self.view_title(view),
             'Despiece por conjuntos · vistas aisladas del IFC original · cada panel se reencuadra para mostrar el detalle')
         columns=3 if overview else 2
         gap=16;cw=(self.w-64-gap*(columns-1))/columns
@@ -248,46 +269,39 @@ class PowerPointReport(Report):
         self.para(32,62,self.w-64,'Vistas independientes a distinta escala de encuadre. Se conserva la geometría original; la disposición de los paneles no representa distancias ni una secuencia de desmontaje.',8,MUTED)
         self.end()
     def finish(self):
-        if self.page_number!=15 or len(self.deck.slides)!=15:raise ValueError('Faltan secciones del informe técnico original.')
+        if self.page_number!=self.source_pages or len(self.deck.slides)!=self.source_pages:raise ValueError('Faltan secciones del informe técnico.')
         if self.views:
-            self.assembly_page(self.views[0])
-            for view in self.views[1:]:self.parts_page(view)
-            # Move the three IFC slides immediately after the introduction.
-            ids=self.deck.slides._sldIdLst
-            additions=list(ids)[15:]
+            for view in self.views:
+                if view['kind']=='assembled':self.assembly_page(view)
+                else:self.parts_page(view)
+            ids=self.deck.slides._sldIdLst;additions=list(ids)[self.source_pages:]
             for item in additions:ids.remove(item)
             for i,item in enumerate(additions,3):ids.insert(i,item)
-            links=[]
-            for sl,destination,rect in self.c.links:
-                if sl==self.deck.slides[1]:continue
-                page=int(destination.removeprefix('page'))
-                links.append((sl,'page'+str(page+3 if page>3 else page),rect))
-            self.c.links=links
-            for i in range(self.total_pages):
-                self.c.links.append((self.deck.slides[1],'page'+str(i+1),
-                    (32,self.index_top-22-(i+1)*15,self.w-32,self.index_top-22-i*15)))
-            for i,slide in enumerate(self.deck.slides,1):
-                for shape in slide.shapes:
-                    if not shape.has_text_frame:continue
-                    for paragraph in shape.text_frame.paragraphs:
-                        for run in paragraph.runs:
-                            if run.text.startswith('REGISTRO TÉCNICO ·'):
-                                run.text=f'REGISTRO TÉCNICO · {i:02d}'
-                            elif run.text.startswith('FLUJO DE CAJA · V80  |'):
-                                run.text=f'FLUJO DE CAJA · V80  |  {i:02d} / {self.total_pages}'
-                            else:run.text=run.text.replace('15 diapositivas técnicas','18 diapositivas técnicas')
-        if len(self.deck.slides)!=self.total_pages:raise ValueError('Número de láminas de turbina no válido.')
+        self.c.links=[(sl,'page'+str(int(destination.removeprefix('page'))+(len(self.views) if int(destination.removeprefix('page'))>3 else 0)),rect)
+            for sl,destination,rect in self.c.links if sl!=self.deck.slides[1]]
+        self.c.links.extend(self.editorial_index_links)
+        for i,slide in enumerate(self.deck.slides,1):
+            for shape in slide.shapes:
+                if not shape.has_text_frame:continue
+                for paragraph in shape.text_frame.paragraphs:
+                    for run in paragraph.runs:
+                        if run.text.startswith('REGISTRO TÉCNICO ·'):run.text=f'REGISTRO TÉCNICO · {i:02d}'
+                        elif run.text.startswith('FLUJO DE CAJA ·'):run.text=f'FLUJO DE CAJA · {self.project_code}  |  {i:02d} / {self.total_pages}'
+                        else:run.text=run.text.replace('16 diapositivas técnicas',str(self.total_pages)+' diapositivas técnicas')
+        if len(self.deck.slides)!=self.total_pages:raise ValueError('Número de láminas no válido.')
         for slide,destination,(x1,y1,x2,y2) in self.c.links:
             index=int(destination.removeprefix('page'))-1
-            shape=slide.shapes.add_shape(MSO_SHAPE.RECTANGLE,Pt(x1),Pt(self.h-y2),Pt(x2-x1),Pt(y2-y1))
-            style=shape._element.find(qn('p:style'))
+            shape=slide.shapes.add_shape(MSO_SHAPE.RECTANGLE,Pt(x1),Pt(self.h-y2),Pt(x2-x1),Pt(y2-y1));style=shape._element.find(qn('p:style'))
             if style is not None:shape._element.remove(style)
             shape.fill.background();shape.line.fill.background();shape.click_action.target_slide=self.deck.slides[index]
         output=BytesIO();self.deck.save(output);return output.getvalue()
 
 
 def build_project_pptx(data,states,monte,bundle,currency='USD',fx=980.):
+    capacity=project_capacity(data)
     turbine=states.get('turbine') or {}
+    snapshot_capacity=turbine.get('capacity_kw',80)
+    if snapshot_capacity!=capacity:turbine={}
     def decode_image(image):
         if not isinstance(image,str) or not image.startswith('data:image/png;base64,') or len(image)>16_000_000:raise ValueError('La imagen de la turbina no es válida.')
         raw=base64.b64decode(image.split(',',1)[1],validate=True)
@@ -298,13 +312,16 @@ def build_project_pptx(data,states,monte,bundle,currency='USD',fx=980.):
     raw=decode_image(turbine['image']) if turbine.get('image') else None
     views=turbine.get('reportViews') or []
     if views:
-        if len(views)!=3 or [v.get('kind') for v in views]!=['assembled','exploded','drive']:
+        expected=[80,30] if capacity=='both' else [capacity]
+        if len(views)!=3*len(expected) or [v.get('kind') for v in views]!=['assembled','exploded','drive']*len(expected) or any(v.get('capacity_kw',80)!=expected[i//3] for i,v in enumerate(views)):
             raise ValueError('Se requieren el ensamble completo y las dos vistas de despiece.')
         views=[dict(v) for v in views]
-        views[0]['raw']=decode_image(views[0].get('image'))
+        for view in views:
+            if view['kind']=='assembled':view['raw']=decode_image(view.get('image'))
         for view in views:
             if not view.get('layers') or len(view['layers'])>8:raise ValueError('Faltan los conjuntos de la vista de turbina.')
-        for view,max_panels in zip(views[1:],[6,2]):
+        for view in [v for v in views if v['kind']!='assembled']:
+            max_panels=6 if view['kind']=='exploded' else 2
             panels=view.get('panels') or []
             if len(panels)!=len(view['layers']) or not 1<=len(panels)<=max_panels:
                 raise ValueError('Faltan paneles del despiece IFC.')

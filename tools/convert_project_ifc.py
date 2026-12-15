@@ -17,8 +17,17 @@ def ancestors(product):
     return chain
 
 
-def classify(chain):
+def classify(chain,capacity_kw=80):
     names=[str(p.Name or '').upper() for p in chain];text=' / '.join(names)
+    if capacity_kw==30:
+        if any(t in text for t in ['GENERADOR','IMANES']):return 'Tren de potencia'
+        if any(t in text for t in ['RODAMIENTO','CAERIA','MANGA','POLINES','MASA + EJE']):return 'Eje y soportes'
+        if 'ESTATOR' in text:return 'Estator · estructura y álabes'
+        if 'ASPA ROTOR' in text:return 'Rotor · palas'
+        if 'ENSAMBLE ROTOR' in text:return 'Rotor · brazos'
+        if any(t in text for t in ['FUNDACION','FUNDACIÓN','FUNDACIONES','DADO','PEDESTAL','ZAPATA']):return 'Fundación y morteros'
+        if any(t in text for t in ['TORRE','TIRANTE','ANCLAJE','PILAR']):return 'Torre · estructura y conexiones'
+        return 'Otros conjuntos IFC'
     if any(n.startswith('NACA') for n in names) or any('ENSAMBLE ASPA' in n for n in names):return 'Rotor · palas'
     if 'BRAZO' in text and 'ACOPLE BRAZO-ASPA' not in text:return 'Rotor · brazos'
     if any(t in text for t in ['ACOPLE BRAZO-ASPA','PLATO APERNADO','TRABA TUERCAS']):return 'Rotor · uniones'
@@ -34,7 +43,7 @@ def classify(chain):
 def enc(array,dtype):return base64.b64encode(np.asarray(array,dtype=dtype).tobytes()).decode('ascii')
 
 
-def convert(source,output):
+def convert(source,output,capacity_kw=80):
     started=time.time();f=ifcopenshell.open(str(source));products={p.id():p for p in f.by_type('IfcProduct') if p.Representation}
     settings=ifcopenshell.geom.settings();settings.set(settings.USE_WORLD_COORDS,True);settings.set('mesher-linear-deflection',.001)
     iterator=ifcopenshell.geom.iterator(settings,f,min(4,os.cpu_count() or 1));meshes=[];seen=set();failures=[];blade_points=collections.defaultdict(list)
@@ -45,7 +54,7 @@ def convert(source,output):
             seen.add(p.id());g=shape.geometry;vertices=np.asarray(g.verts,dtype=np.float64).reshape(-1,3);faces=np.asarray(g.faces,dtype=np.uint32).reshape(-1,3)
             if not len(vertices) or not len(faces):failures.append(dict(id=p.id(),name=p.Name,reason='Geometría vacía'))
             else:
-                chain=ancestors(p);layer=classify(chain);materials=[]
+                chain=ancestors(p);layer=classify(chain,capacity_kw);materials=[]
                 for material in g.materials:
                     try:rgb=[float(material.diffuse.r()),float(material.diffuse.g()),float(material.diffuse.b())]
                     except Exception:rgb=[.65,.68,.7]
@@ -58,6 +67,7 @@ def convert(source,output):
                 meshes.append(dict(id=p.id(),guid=p.GlobalId,name=str(p.Name or ''),assembly=parent,path=[str(a.Name or '') for a in chain],type=p.is_a(),layer=layer,vertices=vertices,groups=groups,materials=materials,vertexCount=len(vertices),triangleCount=len(faces)))
                 blade=next((a for a in chain if 'ENSAMBLE ASPA' in str(a.Name or '').upper()),None)
                 if blade:blade_points[blade.id()].append(vertices)
+                elif capacity_kw==30 and layer=='Rotor · palas':blade_points['rotor'].append(vertices)
             if len(seen)%100==0:print('GEOMETRY',len(seen),'/',len(products),'seconds',round(time.time()-started,1),flush=True)
         if not iterator.next():break
     failures.extend(dict(id=p.id(),name=p.Name,reason='Sin geometría convertida') for p in products.values() if p.id() not in seen)
@@ -76,11 +86,11 @@ def convert(source,output):
     with source.open('rb') as stream:
         for block in iter(lambda:stream.read(1024*1024),b''):sha.update(block)
     counts=collections.Counter(m['layer'] for m in meshes)
-    metadata=dict(filename=source.name,sha256=sha.hexdigest(),schema=f.schema,sourceType='IFC',units='m',sourceUnitScale=ifcopenshell.util.unit.calculate_unit_scale(f),products=len(products),meshes=len(meshes),vertices=sum(m['vertexCount'] for m in meshes),triangles=sum(m['triangleCount'] for m in meshes),bounds=[(low+translation).tolist(),(high+translation).tolist()],converter='IfcOpenShell '+ifcopenshell.version,coordinateTransform=dict(rotation=rotation.tolist(),translation=translation.tolist(),sourceVerticalAxis=vertical),classification='Agrupación por nombres de conjuntos IFC; sin correspondencia automática a categorías financieras.',omitted=failures)
+    metadata=dict(capacity_kw=capacity_kw,filename=source.name,sha256=sha.hexdigest(),schema=f.schema,sourceType='IFC',units='m',sourceUnitScale=ifcopenshell.util.unit.calculate_unit_scale(f),products=len(products),meshes=len(meshes),vertices=sum(m['vertexCount'] for m in meshes),triangles=sum(m['triangleCount'] for m in meshes),bounds=[(low+translation).tolist(),(high+translation).tolist()],converter='IfcOpenShell '+ifcopenshell.version,coordinateTransform=dict(rotation=rotation.tolist(),translation=translation.tolist(),sourceVerticalAxis=vertical),classification='Agrupación por nombres de conjuntos IFC; sin correspondencia automática a categorías financieras.',omitted=failures)
     result=dict(metadata=metadata,layers=[dict(name=k,count=v) for k,v in counts.items()],meshes=meshes)
     output.parent.mkdir(parents=True,exist_ok=True);raw=json.dumps(result,ensure_ascii=False,separators=(',',':')).encode()
     output.write_bytes(gzip.compress(raw,compresslevel=9,mtime=0));output.with_suffix('').with_suffix('.audit.json').write_text(json.dumps(dict(metadata=metadata,layers=result['layers']),ensure_ascii=False,indent=2))
     print('COMPLETE',json.dumps(metadata,ensure_ascii=False),'BYTES',output.stat().st_size,'SECONDS',round(time.time()-started,1),flush=True)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('source',type=Path);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args();convert(args.source,args.output)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('source',type=Path);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--capacity-kw',type=int,choices=[30,80],default=80);args=parser.parse_args();convert(args.source,args.output,args.capacity_kw)

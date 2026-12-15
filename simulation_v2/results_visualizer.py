@@ -123,6 +123,8 @@ def build_html(payload):
     data = data.replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
     template = Path(__file__).with_name('assets').joinpath('results_visualizer.html').read_text()
     assets = Path(__file__).with_name('assets')
+    for suffix in ('html', 'css', 'js'):
+        template = template.replace('__ENERGY_FLOW_' + suffix.upper() + '__', assets.joinpath('energy_flow.' + suffix).read_text())
     template = template.replace('__MODEL_JS__', assets.joinpath('qblade_model.js').read_text())
     template = template.replace('__DASHBOARD_JS__', assets.joinpath('interactive_dashboard.js').read_text())
     template = template.replace('__ROTOR_JS__', assets.joinpath('rotor_visualization.js').read_text())

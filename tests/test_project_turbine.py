@@ -31,4 +31,26 @@ class ProjectTurbineTests(unittest.TestCase):
         self.assertFalse('<script src=' in html);self.assertFalse('file:///Users/' in html)
         self.assertTrue('ENSAMBLE TURBINA 80KW 03-12-26.IFC' in html)
 
+class Project30TurbineTests(unittest.TestCase):
+    def test_30kw_and_joint_geometries_use_their_sources_at_original_scale(self):
+        from project_turbine_view import MODEL_30,combined_geometry
+        data=json.loads(gzip.decompress(MODEL_30.read_bytes()))
+        self.assertEqual(data['metadata']['sha256'],'b00d2372bc30535c767bbe22c5641578fa565529840bfed0575c2efadd55ca0a')
+        self.assertEqual(data['metadata']['meshes'],941)
+        self.assertEqual(data['metadata']['omitted'],[])
+        first=json.loads(gzip.decompress(MODEL.read_bytes()))
+        combined=combined_geometry([(80,first),(30,data)])
+        self.assertEqual(len(combined['meshes']),3023)
+        self.assertEqual(len({p['id'] for p in combined['meshes']}),3023)
+        for capacity,source in [(80,first),(30,data)]:
+            expected={p['id']:p for p in source['meshes']}
+            for product in combined['meshes']:
+                if product['capacity_kw']!=capacity:continue
+                original=expected[product['originalId']]
+                np.testing.assert_allclose(np.diff(np.array(product['bounds']),axis=0),np.diff(np.array(original['bounds']),axis=0),atol=1e-8)
+        html=build_turbine_html('joint-test','both')
+        self.assertIn('MODELO 30KW IMELSA-GRUPOEC 10-12-26.IFC',html)
+        self.assertIn('ENSAMBLE TURBINA 80KW 03-12-26.IFC',html)
+        self.assertIn('Turbinas 80 y 30 kW',html)
+
 if __name__=='__main__':unittest.main()

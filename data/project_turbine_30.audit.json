@@ -1,0 +1,89 @@
+{
+  "metadata": {
+    "capacity_kw": 30,
+    "filename": "MODELO 30KW IMELSA-GRUPOEC 10-12-26.IFC",
+    "sha256": "b00d2372bc30535c767bbe22c5641578fa565529840bfed0575c2efadd55ca0a",
+    "schema": "IFC2X3",
+    "sourceType": "IFC",
+    "units": "m",
+    "sourceUnitScale": 1.0,
+    "products": 941,
+    "meshes": 941,
+    "vertices": 188154,
+    "triangles": 376820,
+    "bounds": [
+      [
+        -8.77622309764103,
+        -7.600432029952706,
+        0.0
+      ],
+      [
+        8.77622309764103,
+        7.600432029952706,
+        13.004834393024446
+      ]
+    ],
+    "converter": "IfcOpenShell 0.9.0.post1",
+    "coordinateTransform": {
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation": [
+        0.0003166043890638903,
+        -2.1870611645409754,
+        5.847834396362305
+      ],
+      "sourceVerticalAxis": 1
+    },
+    "classification": "Agrupación por nombres de conjuntos IFC; sin correspondencia automática a categorías financieras.",
+    "omitted": []
+  },
+  "layers": [
+    {
+      "name": "Estator · estructura y álabes",
+      "count": 413
+    },
+    {
+      "name": "Eje y soportes",
+      "count": 89
+    },
+    {
+      "name": "Rotor · palas",
+      "count": 30
+    },
+    {
+      "name": "Rotor · brazos",
+      "count": 31
+    },
+    {
+      "name": "Tren de potencia",
+      "count": 4
+    },
+    {
+      "name": "Otros conjuntos IFC",
+      "count": 42
+    },
+    {
+      "name": "Fundación y morteros",
+      "count": 188
+    },
+    {
+      "name": "Torre · estructura y conexiones",
+      "count": 144
+    }
+  ]
+}

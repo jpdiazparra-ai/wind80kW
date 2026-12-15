@@ -22,14 +22,14 @@ class TechnicalPdfTests(unittest.TestCase):
         report=prepare_report(data,{'purchases':{'search':'generador','supplier':'Proveedor A','origin':'Importado'}})
         self.assertEqual([r['id'] for r in report['purchases']],['D-01'])
         self.assertEqual(data['purchases'][0]['total'],100.)
-    def test_pdf_has_exactly_fifteen_pages_and_applied_plan_reconciles(self):
+    def test_pdf_has_exactly_sixteen_pages_and_applied_plan_reconciles(self):
         data=fixture_flow();configs=resolved_inputs({});configs['Monte Carlo']['samples']=1000;configs['Sensibilidad Sobol']['samples']=512
         bundle=run_all(project_simulation_cash(data),configs);result=bundle['results']['Monte Carlo'];monte={'result':result,'preset':'Referencia'}
         self.assertAlmostEqual(result['monthly']['Inversión propuesta'].sum(),result['proposed'])
         pdf=build_project_pdf(data,{'flow':{'mode':'weekly'}},monte,bundle)
         self.assertTrue(pdf.startswith(b'%PDF-'))
         self.assertIn(b'Ventorq Technologies',pdf)
-        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),15)
+        self.assertEqual(len(re.findall(rb'/Type\s*/Page\b',pdf)),16)
         with self.assertRaisesRegex(ValueError,'Moneda'):
             build_project_pdf(data,{},monte,bundle,'CLP',0)
 

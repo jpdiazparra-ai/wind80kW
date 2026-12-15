@@ -36,8 +36,13 @@ class SimulationIntegrationTests(unittest.TestCase):
             for step in range(1, 7):
                 self.assertIn(f'id="step-{step}"', html)
             for placeholder in ('__PAYLOAD__', '__IFC_DATA__', '__COST_DATA__',
-                                '__MODEL_JS__', '__DASHBOARD_JS__', '__THREE_JS__'):
+                                '__MODEL_JS__', '__DASHBOARD_JS__', '__THREE_JS__',
+                                '__ENERGY_FLOW_HTML__', '__ENERGY_FLOW_CSS__', '__ENERGY_FLOW_JS__'):
                 self.assertNotIn(placeholder, html)
+            first_step = html.split('id="step-1"', 1)[1].split('id="step-2"', 1)[0]
+            for control in ('ef-ifc', 'ef-time', 'ef-load', 'ef-capacity', 'ef-play'):
+                self.assertIn(f'id="{control}"', first_step)
+            self.assertIn('EnergyFlow.init()', html)
             self.assertIn('HOST_CONTINUES', [item.value for item in app.markdown])
 
             app.number_input(key='rotor_rpm_limit_value').set_value(28.).run()

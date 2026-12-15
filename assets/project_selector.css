@@ -1,0 +1,25 @@
+/* Investment scope: accessible native radios presented as a three-part switch. */
+.st-key-project_investment_selector{padding:18px 20px 15px!important;border:1px solid #d9e4e8;border-radius:14px;background:linear-gradient(120deg,#fff,#f4f8f8);margin:6px 0 18px;box-shadow:0 5px 18px #213f4d05}
+.st-key-project_investment_selector [data-testid="stWidgetLabel"] p{font-size:11px!important;font-weight:650!important;letter-spacing:.025em;color:#6b818c;margin-bottom:9px!important}
+.st-key-project_investment_selector [role="radiogroup"]{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;padding:0!important;width:100%}
+.st-key-project_investment_selector [role="radiogroup"]>label{position:relative;box-sizing:border-box;min-height:72px;margin:0!important;padding:13px 17px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;border:1px solid #dce5e8;border-radius:9px;background:#fff;transition:background .18s,border-color .18s,box-shadow .18s;cursor:pointer}
+.st-key-project_investment_selector [role="radiogroup"]>label>div:first-child{position:absolute!important;right:14px;top:18px;transform:scale(.8);opacity:0!important}
+.st-key-project_investment_selector [role="radiogroup"]>label [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important}
+.st-key-project_investment_selector [role="radiogroup"]>label p{font-size:17px!important;font-weight:750!important;color:#284956!important;line-height:1.3!important;letter-spacing:-.35px!important}
+.st-key-project_investment_selector [role="radiogroup"]>label::after{font-size:10px;line-height:1.4;color:#7b919b;font-weight:400}
+.st-key-project_investment_selector [role="radiogroup"]>label:nth-of-type(1)::after{content:'Proyecto 80 kW'}
+.st-key-project_investment_selector [role="radiogroup"]>label:nth-of-type(2)::after{content:'Proyecto 30 kW'}
+.st-key-project_investment_selector [role="radiogroup"]>label:nth-of-type(3)::after{content:'80 + 30 kW · consolidado'}
+.st-key-project_investment_selector [role="radiogroup"]>label:hover{border-color:#8caea8;background:#f2f7f5;box-shadow:0 3px 12px #254b4b08}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:checked){background:#254753;border-color:#254753;box-shadow:0 4px 13px #25475322}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:checked) p{color:#fff!important}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:checked)::after{color:#bcd4d4}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:checked)>div:first-child{opacity:0!important}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:focus-visible){outline:3px solid #9cbfb3;outline-offset:3px}
+@media(max-width:600px){.st-key-project_investment_selector{padding:14px 12px!important;border-radius:11px}.st-key-project_investment_selector [role="radiogroup"]{gap:6px!important}.st-key-project_investment_selector [role="radiogroup"]>label{padding:12px 10px!important;min-height:82px}.st-key-project_investment_selector [role="radiogroup"]>label p{font-size:15px!important}.st-key-project_investment_selector [role="radiogroup"]>label::after{font-size:9px;max-width:90px}.st-key-project_investment_selector [role="radiogroup"]>label>div:first-child{right:6px;top:10px;transform:scale(.6)}}
+@media(prefers-reduced-motion:reduce){.st-key-project_investment_selector [role="radiogroup"]>label{transition:none}}
+
+.st-key-project_investment_selector [role="radiogroup"]>label::before{content:'';position:absolute;right:17px;top:20px;width:8px;height:8px;border:1px solid #c7d6db;border-radius:50%;background:transparent}
+.st-key-project_investment_selector [role="radiogroup"]>label:has(input:checked)::before{border-color:#a9cebb;background:#a9cebb;box-shadow:0 0 0 3px #a9cebb18}
+@media(max-width:600px){.st-key-project_investment_selector [role="radiogroup"]>label::before{right:11px;top:15px;width:6px;height:6px}}
+.st-key-project_investment_selector [data-testid="stRadio"],.st-key-project_investment_selector [data-testid="stElementContainer"]:has([data-testid="stRadio"]){width:100%!important;max-width:none!important}

@@ -1,9 +1,9 @@
 'use strict';const Meta=JSON.parse(document.getElementById('model-meta').textContent),$=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let initial=JSON.parse($('model-state').textContent||'{}');try{if(!Object.keys(initial).length&&Meta.reportChannel&&parent!==window)initial=JSON.parse(sessionStorage.getItem('project-turbine-state:'+Meta.reportChannel)||'{}')}catch(error){}
 const View={ready:false,layer:initial.layer||null,product:initial.product??null,buckets:[],azimuth:initial.azimuth??-.75,polar:initial.polar??1.12,distance:initial.distance??50,target:null,frame:null,auto:!!initial.auto},layerColors=['#4472a5','#879f79','#9b6656','#a89346','#805f9d','#439589','#7e94a2','#ad7b70','#68856b'];
-function state(){return {layer:View.layer,product:View.product,azimuth:View.azimuth,polar:View.polar,distance:View.distance,target:View.target?.toArray(),appearance:$('appearance').value,isolate:$('isolate').checked,wire:$('wire').checked,opacity:Number($('opacity').value),camera:$('camera').value,auto:$('rotate').checked}}
+function state(){return {capacity_kw:Meta.metadata.capacity_kw??80,layer:View.layer,product:View.product,azimuth:View.azimuth,polar:View.polar,distance:View.distance,target:View.target?.toArray(),appearance:$('appearance').value,isolate:$('isolate').checked,wire:$('wire').checked,opacity:Number($('opacity').value),camera:$('camera').value,auto:$('rotate').checked}}
 function remember(){try{if(Meta.reportChannel&&parent!==window)sessionStorage.setItem('project-turbine-state:'+Meta.reportChannel,JSON.stringify(state()))}catch(error){}}
 function resize(){if(parent!==window)parent.postMessage({type:'project-flow:resize',height:Math.ceil(document.querySelector('main').getBoundingClientRect().bottom+scrollY)},'*')}new ResizeObserver(resize).observe(document.querySelector('main'));document.fonts.ready.then(resize);
-const m=Meta.metadata;$('source').textContent=m.filename+' · '+m.schema+' · '+m.meshes.toLocaleString('es-CL')+' elementos IFC';$('hash').textContent='SHA-256 del IFC: '+m.sha256;const dim=m.bounds[1].map((v,i)=>v-m.bounds[0][i]);$('summary').textContent=m.meshes.toLocaleString('es-CL')+' mallas · '+m.triangles.toLocaleString('es-CL')+' triángulos · envolvente X/Y/Z: '+dim.map(v=>v.toLocaleString('es-CL',{maximumFractionDigits:2})).join(' / ')+' m'+(m.omitted.length?' · '+m.omitted.length+' productos sin geometría convertida.':' · Todos los productos con representación fueron convertidos.');
+const m=Meta.metadata;$('source').textContent=m.filename+' · '+m.schema+' · '+m.meshes.toLocaleString('es-CL')+' elementos IFC';$('hash').textContent=m.models?m.models.map(x=>x.capacity_kw+' kW · SHA-256: '+x.sha256).join(' · '):'SHA-256 del IFC: '+m.sha256;$('model-labels').innerHTML=(m.models||[{capacity_kw:m.capacity_kw??80}]).map(x=>'<span>'+x.capacity_kw+' kW<small>'+(m.models?'Escala común · metros':'Geometría del proyecto')+'</small></span>').join('');const dim=m.bounds[1].map((v,i)=>v-m.bounds[0][i]);$('summary').textContent=m.meshes.toLocaleString('es-CL')+' mallas · '+m.triangles.toLocaleString('es-CL')+' triángulos · envolvente X/Y/Z: '+dim.map(v=>v.toLocaleString('es-CL',{maximumFractionDigits:2})).join(' / ')+' m'+(m.omitted.length?' · '+m.omitted.length+' productos sin geometría convertida.':' · Todos los productos con representación fueron convertidos.');
 if(['source','layers'].includes(initial.appearance))$('appearance').value=initial.appearance;$('isolate').checked=!!initial.isolate;$('wire').checked=!!initial.wire;$('rotate').checked=!!initial.auto;$('opacity').value=initial.opacity??1;if(['iso','front','side','top'].includes(initial.camera))$('camera').value=initial.camera;
 function decode(text,Type){const bin=atob(text),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new Type(bytes.buffer)}
 function requestRender(){if(!View.ready||View.frame)return;View.frame=requestAnimationFrame(render)}
@@ -43,13 +43,19 @@ camera.left=mid.x-half*width/height;camera.right=mid.x+half*width/height;camera.
 const image=renderer.domElement.toDataURL('image/png');for(const material of materials)material.dispose();return image;
 }
 try{
-const assembled={kind:'assembled',image:capture(layers,1000,1500),layers,source:m.filename};
-const structural=layers.filter(l=>!['Eje y soportes','Tren de potencia'].includes(l.name));
-const mechanical=layers.filter(l=>['Eje y soportes','Tren de potencia'].includes(l.name));
-const panels=(names,width,height)=>names.map(layer=>({layer,image:capture([layer],width,height)}));
-const exploded={kind:'exploded',layers:structural,panels:panels(structural,900,550)};
-const drive={kind:'drive',layers:mechanical,panels:panels(mechanical,800,1000)};
-View.reportViews=[assembled,exploded,drive];return View.reportViews;
+const capacities=m.models?m.models.map(x=>x.capacity_kw):[m.capacity_kw??80];
+const views=[];
+for(const capacity of capacities){
+ const chosen=m.models?layers.filter(l=>l.name.startsWith(capacity+' kW · ')):layers;
+ const filename=m.models?m.models.find(x=>x.capacity_kw===capacity).filename:m.filename;
+ const mechanical=chosen.filter(l=>['Eje y soportes','Tren de potencia'].includes(l.name.replace(/^(80|30) kW · /,'')));
+ const structural=chosen.filter(l=>!mechanical.includes(l));
+ const panels=(names,width,height)=>names.map(layer=>({layer,image:capture([layer],width,height)}));
+ views.push({kind:'assembled',capacity_kw:capacity,image:capture(chosen,1000,1500),layers:chosen,source:filename},
+  {kind:'exploded',capacity_kw:capacity,layers:structural,panels:panels(structural,900,550)},
+  {kind:'drive',capacity_kw:capacity,layers:mechanical,panels:panels(mechanical,800,1000)});
+}
+View.reportViews=views;return views;
 }finally{renderer.dispose();}}
 if(Meta.reportChannel){try{const bus=new BroadcastChannel('project-report-'+Meta.reportChannel);bus.onmessage=e=>{if(e.data?.type==='snapshot-request'){
 try{const views=e.data.format==='pptx'?reportViews():undefined;
