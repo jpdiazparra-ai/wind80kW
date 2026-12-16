@@ -30,13 +30,16 @@ from valuation80_view import render_valuation80
 SOURCE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQOSK1DE0sEuK5Cl-bIahOjtdP6qsBobzqSlekorQCY9gRpwhRDzHYxh9c-Q-mKoQ/pub'
 SHEETS = {'Resumen': '1915913369', 'Plan': '1067836629', 'Costos': '1676526428', 'Revision': '570299566', 'Desembolsos': '552718655'}
 MONTHS = {'ene':'01','feb':'02','mar':'03','abr':'04','may':'05','jun':'06','jul':'07','ago':'08','sept':'09','sep':'09','oct':'10','nov':'11','dic':'12'}
-VIEWS = [
-    ('capital', 'SUB BLOQUE 1', 'Presupuesto, caja y compras', 'Calcula el capital a solicitar y revisa cuándo se necesita, sus riesgos y el detalle de compras.'),
-    ('technical', 'SUB BLOQUE 2', 'Hitos y avance de ingeniería', 'Consulta el cronograma, los responsables, las dependencias y la evidencia de cierre de las actividades.'),
-    ('pmo', 'SUB BLOQUE 3', 'Costos y control del proyecto', 'Identifica presupuestos por aprobar, registros por conciliar y acciones pendientes de control.'),
-    ('valuation', 'SUB BLOQUE 4', 'Inversión y socios · 10 kW', 'Revisa el valor del negocio, los aportes y las participaciones, junto con resultados y caja del caso 10 kW.'),
-    ('valuation80', 'SUB BLOQUE 5', 'Inversión y socios · 80 kW', 'Evalúa rentabilidad, aportes y socios, fabricación, activos, desarrollo industrial y caja del caso 80 kW.'),
+PILOT_VIEWS = [
+    ('technical', 'SUB BLOQUE 3', 'Hitos y avance · 10 kW', 'Consulta el cronograma del piloto de 10 kW, sus responsables, dependencias y evidencias de cierre.'),
+    ('pmo', 'SUB BLOQUE 4', 'Costos y control · 10 kW', 'Revisa presupuestos, conciliaciones y prioridades de control del proyecto de 10 kW.'),
+    ('valuation', 'SUB BLOQUE 5', 'Inversión y socios · 10 kW', 'Evalúa el negocio de 10 kW: rentabilidad, aportes, participaciones, fabricación y caja.'),
 ]
+VIEWS = [
+    ('capital', 'SUB BLOQUE 1', 'Presupuesto y ejecución · 80 kW', 'Planifica el capital, los aportes, el gasto y las compras del proyecto de 80 kW; incluye la comparación con 30 kW.'),
+    ('valuation80', 'SUB BLOQUE 2', 'Inversión y simulación · 80 kW', 'Evalúa rentabilidad, socios, fabricación y caja de 80 kW, o explora la simulación técnica completa.'),
+]
+ALL_VIEWS = VIEWS + PILOT_VIEWS
 
 
 def number(value):
@@ -972,23 +975,27 @@ def render_analysis_option(refresh_nonce, render_navigation):
     with st.container(key='analysis_option'):
         st.html('<style>'+Path(__file__).with_name('assets').joinpath('analysis_option.css').read_text()+'</style>')
         def choose(value):st.session_state['option4_view']=value
-        render_navigation(VIEWS,st.session_state.get('option4_view'),choose,'option4_subnav',heading='¿Qué necesitas revisar del proyecto?',description='Cada vista reúne información para una decisión: financiar, ejecutar, controlar costos o evaluar una inversión.',variant='secondary')
+        render_navigation(VIEWS,st.session_state.get('option4_view'),choose,'option4_subnav',heading='Proyecto 80 kW · capital, ejecución y rentabilidad',description='Planifica los recursos del proyecto de 80 kW y evalúa su inversión y configuración técnica.',variant='secondary')
         view=st.session_state.get('option4_view')
-        if view is None:
-            st.info('Selecciona una vista para revisar capital, avance técnico, costos o valorización financiera.')
+        if view not in {item[0] for item in VIEWS}:
+            st.info('Selecciona presupuesto y ejecución, o inversión y simulación de 80 kW.')
             return
-        if view == 'valuation':
-            render_valuation10(refresh_nonce)
-            return
-        if view == 'valuation80':
-            from simulation_integration import render_versioned_valuation80
-            render_versioned_valuation80(refresh_nonce, render_valuation80)
-            return
-        if view == 'capital':
-            st.subheader(next(item[2] for item in VIEWS if item[0] == view))
-            render_disbursement_calendar(refresh_nonce)
-            return
-        render_workbook_analysis(view,refresh_nonce)
+        render_analysis_destination(view, refresh_nonce)
+
+
+def render_analysis_destination(view, refresh_nonce):
+    if view == 'valuation':
+        render_valuation10(refresh_nonce)
+    elif view == 'valuation80':
+        from simulation_integration import render_versioned_valuation80
+        render_versioned_valuation80(refresh_nonce, render_valuation80)
+    elif view == 'capital':
+        st.subheader(next(item[2] for item in VIEWS if item[0] == view))
+        render_disbursement_calendar(refresh_nonce)
+    elif view in ('technical', 'pmo'):
+        with st.container(key='analysis_option'):
+            st.html('<style>'+Path(__file__).with_name('assets').joinpath('analysis_option.css').read_text()+'</style>')
+            render_workbook_analysis(view, refresh_nonce)
 
 
 def render_workbook_analysis(view,refresh_nonce):
@@ -999,7 +1006,7 @@ def render_workbook_analysis(view,refresh_nonce):
         st.error(f'No se pudo cargar el documento de análisis: {exc}')
         return
     tasks, cash = convert_workbook(tasks, cash, number)
-    title=next(item[2] for item in VIEWS if item[0]==view)
+    title=next(item[2] for item in ALL_VIEWS if item[0]==view)
     if view != 'capital':
         st.subheader(title)
     render_source_context(cutoff,fetched_at)

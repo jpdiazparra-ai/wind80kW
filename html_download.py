@@ -8,7 +8,8 @@ def download_css():
 
 
 def style_html_export(document):
-    return document.replace('</head>','<style data-html-download-style>'+download_css()+'</style></head>',1)
+    from minimal_theme import minimal_html
+    return minimal_html(document.replace('</head>','<style data-html-download-style>'+download_css()+'</style></head>',1))
 
 
 def html_download_button(data, *, file_name, key, help=None, label='↓ Descargar vista HTML'):

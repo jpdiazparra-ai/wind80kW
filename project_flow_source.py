@@ -48,6 +48,14 @@ def parse_gantt_components(sheets):
     headers=[int(k[1:]) for k,v in cells.items() if re.fullmatch(r'A\d+',k) and v=='ID']
     if len(headers)!=1:return [],['No se encontró un único encabezado ID en Gantt.']
     header=headers[0]
+    columns={str(v).strip().casefold():re.sub(r'\d','',k) for k,v in cells.items()
+             if re.fullmatch(r'[A-Z]+'+str(header),k) and isinstance(v,str)}
+    commercial_col=columns.get('costo comercial')
+    # The commercial column was inserted before package/source/status in 30 kW.
+    shifted=bool(commercial_col=='S')
+    trailing={name:columns.get(label,chr(ord(default)+int(shifted))) for name,label,default in [
+        ('package','paquete visor','S'),('source','fuente / referencia','T'),
+        ('status','estado','U'),('notes','notas (forma de pago)','V'),('supplier','proveedor estimado','W')]}
     if cells.get('C'+str(header))!='Categoría' or cells.get('R'+str(header))!='Costo incluido US$':
         return [],['La estructura de categorías y costos del Gantt cambió; revisa sus encabezados.']
     def number(address):
@@ -82,7 +90,10 @@ def parse_gantt_components(sheets):
             predecessors=text('F'),startWeek=numeric('G'),duration=numeric('H'),start=date(numeric('I')),
             end=date(numeric('J')),basis=basis,quantity=quantity,hh=quantity if basis.casefold()=='hh' else None,
             rate=numeric('M'),cost=numeric('N'),includedCost=cost,advance=numeric('O'),finalPayment=numeric('P'),
-            package=text('S'),source=text('T'),status=text('U'),notes=text('V'),supplier=text('W'),payments=payments))
+            package=text(trailing['package']),source=text(trailing['source']),status=text(trailing['status']),
+            notes=text(trailing['notes']),supplier=text(trailing['supplier']),payments=payments,
+            commercialCost=numeric(commercial_col) if commercial_col else None,
+            commercialCostCell='Gantt!'+commercial_col+row if commercial_col else None))
     return activities,issues
 
 

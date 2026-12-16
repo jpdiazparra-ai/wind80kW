@@ -75,7 +75,7 @@ class TechnicalPowerPointTests(unittest.TestCase):
         self.assertIn('21 diciembre 2026',cover)
         self.assertIn('5 aportes de capital',cover)
         index=' '.join(s.text for s in deck.slides[1].shapes if s.has_text_frame)
-        for section in ['Contexto y objetivos','Diseño y tecnología IFC','Capital y ejecución','Riesgo y escenarios','Compras y proveedores','Supuestos y controles']:
+        for section in ['Contexto y objetivos','Diseño y tecnología CAD','Capital y ejecución','Riesgo y escenarios','Compras y proveedores','Supuestos y controles']:
             self.assertIn(section,index)
         links=[s for s in deck.slides[1].shapes if s.click_action.target_slide is not None]
         self.assertEqual(len(links),len(deck.slides))

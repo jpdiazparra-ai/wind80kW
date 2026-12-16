@@ -1,0 +1,29 @@
+/* Neutral application chrome, shared across every main area and tab. */
+.stApp,.st-key-option4_valuation10,.st-key-option4_valuation80{--ui-ink:#303234;--ui-accent:#55585a;--ui-soft:#f1f1ef;--ui-muted:#747777;--ui-line:#dedfdb;--ui-canvas:#f6f6f5}
+.stApp [data-baseweb="tab-list"]{background:#eeeeec!important;border-color:#dedfdb!important;border-radius:7px!important;box-shadow:none!important}
+.stApp [data-baseweb="tab"]{color:#6b6e70!important;border-radius:4px!important}
+.stApp [data-baseweb="tab"] p{color:inherit!important}
+.stApp [data-baseweb="tab"]:hover{background:#e6e7e4!important;color:#303234!important}
+.stApp [data-baseweb="tab"][aria-selected="true"]{background:#303234!important;box-shadow:none!important;color:#fff!important}
+.stApp [data-baseweb="tab"][aria-selected="true"] p{color:#fff!important}
+.stApp [data-testid="stSegmentedControl"] button{border-color:#d7d8d4!important;color:#5c5f61!important;background:#f5f5f3!important;box-shadow:none!important}
+.stApp [data-testid="stSegmentedControl"] button[aria-pressed="true"]{background:#303234!important;border-color:#303234!important;color:white!important}
+.stApp [data-testid="stMetricDelta"]{color:#686b6c!important}
+.stApp input{accent-color:#444748!important}
+.stApp :is([role="slider"],[data-baseweb="slider"]){accent-color:#444748}
+.stApp .projection-matrix{--matrix-ink:#303234!important;--matrix-accent:#646768!important;--matrix-line:#dedfdb!important;--matrix-soft:#f5f5f3!important;--matrix-highlight:#eeeeeb!important}
+.stApp :is(.valuation-kpis,.option-commercial-line-kpis,.market-metrics) strong{color:#303234!important}
+.stApp :is(.valuation-kpis,.option-commercial-line-kpis,.market-metrics) :is(span,small){color:#747777!important}
+.stApp :is(h1,h2,h3,h4,h5){color:#303234}
+.stApp .valuation-hero h2,.stApp .home-hero h1{color:#fff!important}
+
+.stApp [data-testid="stAlert"],.stApp [data-testid="stAlert"]>div{background:#f0f0ee!important;border-color:#dedfdb!important;color:#55585a!important}
+.stApp [data-testid="stAlert"] :is(p,span,svg){color:#55585a!important}
+.stApp [data-testid="stMetricDelta"] svg{color:#686b6c!important;fill:currentColor!important}
+.stApp [data-baseweb="slider"] [role="slider"]{background:#fff!important;border-color:#55585a!important}
+.stApp [data-baseweb="slider"]>div>div{background-color:#989a96!important}
+.stApp label[data-baseweb="checkbox"]>span{border-color:#999c98!important;background:#fff!important}
+.stApp label[data-baseweb="checkbox"]:has(input:checked)>span{background:#55585a!important;border-color:#55585a!important;color:#fff!important}
+.stApp button[kind="secondary"]{background:#fafaf9;border-color:#d4d5d2;color:#4b4e50}
+.stApp button[kind="secondary"]:hover{background:#eeeeec;border-color:#8f928e;color:#303234}
+.stApp :is([data-testid="stThumbValue"],[data-testid="stSliderThumbValue"]){color:#55585a!important}

@@ -1,4 +1,4 @@
-"""Version selector for Block 2 / sub-block 5."""
+"""Version selector for Block 2 / sub-block 2."""
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -45,7 +45,7 @@ def render_versioned_valuation80(refresh_nonce, render_current):
     st.html('<style>#subblock5-title{scroll-margin-top:72px}</style>')
     st.header('Caso de Inversión · 80 kW', anchor='subblock5-title')
     version = st.radio(
-        'Versión del subbloque 5', VERSIONS,
+        'Versión del análisis de 80 kW', VERSIONS,
         horizontal=True, key='subblock5_version', on_change=_version_changed,
     )
     focus_content = st.session_state.pop('_subblock5_scroll_to_content', False)

@@ -22,7 +22,16 @@ def render_complete_download(flow_html,risk_html,purchases_html,channel,paramete
     if not turbine_html:
         template=re.sub(r'<a href="#turbine">.*?</a>','',template)
         template=re.sub(r'<section id="turbine">.*?</section>','',template)
-    template=template.replace('Turbina V80 · Ensamble IFC','Geometría IFC · '+project_label(capacity_kw))
+    template=template.replace('Turbina V80 · Ensamble CAD','Geometría CAD · '+project_label(capacity_kw))
+    from minimal_theme import minimal_html
+    template=minimal_html(template)
+    # Prepare each offline document before packing; a live-parent style cannot travel with the file.
+    flow_html=minimal_html(flow_html)
+    risk_html=minimal_html(risk_html,preserve_charts=True)
+    purchases_html=minimal_html(purchases_html)
+    parameters_html=minimal_html(parameters_html)
+    gantt_html=minimal_html(gantt_html)
+    turbine_html=minimal_html(turbine_html)
     st.html('''<style>
     .st-key-project_complete_floating_download{position:fixed!important;right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:max(18px,env(safe-area-inset-bottom));z-index:1000000;width:360px!important;height:auto!important;padding:0!important}
     .st-key-project_complete_floating_download [data-testid="stVerticalBlock"]{gap:0!important}

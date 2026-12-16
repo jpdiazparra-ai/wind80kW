@@ -1,0 +1,210 @@
+{
+  "metadata": {
+    "capacity_kw": 80,
+    "filename": "ENSAMBLE TURBINA 80KW step.STEP",
+    "sha256": "0c04d20dcdafbb87af985371047d8b0816e32e23da87d55a764aa9f532dd6ca4",
+    "schema": "STEP AP214",
+    "sourceType": "STEP",
+    "units": "m",
+    "sourceUnitScale": 0.001,
+    "products": 855,
+    "meshes": 855,
+    "vertices": 595209,
+    "triangles": 682034,
+    "bounds": [
+      [
+        -5.622696315348324,
+        -6.426091913472988,
+        0.0
+      ],
+      [
+        5.622696315348324,
+        6.426091913472988,
+        25.441291952841254
+      ]
+    ],
+    "converter": "OpenCascade / cadquery-ocp 8.0.1.1.0",
+    "coordinateTransform": {
+      "rotation": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "translation": [
+        -1.504075988878884,
+        0.004584120444789619,
+        16.66527712714716
+      ],
+      "sourceVerticalAxis": 1
+    },
+    "classification": "Agrupación por nombres de conjuntos STEP; sin correspondencia automática a categorías financieras.",
+    "omitted": [],
+    "cad": {
+      "volume_m3": 20.091494171161568,
+      "volumeCoverage": 855,
+      "mass_kg": null,
+      "massSource": "not_provided",
+      "materialSource": "not_provided",
+      "volumeMethod": "OpenCascade BRepGProp · sólidos cerrados y BRep válido · suma de ocurrencias, sin unión booleana",
+      "dimensionsMethod": "Envolventes CAD BRep en ejes del visor; no son cotas de fabricación"
+    }
+  },
+  "layers": [
+    {
+      "name": "Rotor · brazos",
+      "count": 9,
+      "volume_m3": 0.1733863349962889,
+      "volumeCoverage": 9,
+      "bounds": [
+        [
+          -4.991591557935767,
+          -5.926659317510099,
+          14.764144948057792
+        ],
+        [
+          5.325681443302782,
+          5.935827558399715,
+          21.866409306236534
+        ]
+      ]
+    },
+    {
+      "name": "Rotor · palas",
+      "count": 99,
+      "volume_m3": 1.2785964182270317,
+      "volumeCoverage": 99,
+      "bounds": [
+        [
+          -5.622696315348324,
+          -6.426091913472988,
+          11.189262301453075
+        ],
+        [
+          5.622696315348324,
+          6.426091913472988,
+          25.441291952841254
+        ]
+      ]
+    },
+    {
+      "name": "Eje y soportes",
+      "count": 146,
+      "volume_m3": 0.2947105116930765,
+      "volumeCoverage": 146,
+      "bounds": [
+        [
+          -2.089075988878884,
+          -0.5804158795552102,
+          13.24527712714716
+        ],
+        [
+          -0.919075988878884,
+          0.5895841204447895,
+          18.76877712714716
+        ]
+      ]
+    },
+    {
+      "name": "Tren de potencia",
+      "count": 40,
+      "volume_m3": 0.38891368205451254,
+      "volumeCoverage": 40,
+      "bounds": [
+        [
+          -2.069075988878884,
+          -0.5604158795552104,
+          13.69327712714716
+        ],
+        [
+          -0.9390759888788839,
+          0.5695841204447897,
+          15.615277127147161
+        ]
+      ]
+    },
+    {
+      "name": "Torre · estructura y conexiones",
+      "count": 145,
+      "volume_m3": 17.629419460469755,
+      "volumeCoverage": 145,
+      "bounds": [
+        [
+          -4.304075988878884,
+          -2.7954158795552084,
+          0.0
+        ],
+        [
+          1.2959240111211163,
+          2.804584120444792,
+          13.24527712714717
+        ]
+      ]
+    },
+    {
+      "name": "Torre · fijaciones",
+      "count": 400,
+      "volume_m3": 0.019148439796544195,
+      "volumeCoverage": 400,
+      "bounds": [
+        [
+          -2.8552937941226184,
+          -1.3466336847989429,
+          0.9000000000000004
+        ],
+        [
+          -0.15285818363514947,
+          1.3558019256885259,
+          13.201078487570197
+        ]
+      ]
+    },
+    {
+      "name": "Fundación y morteros",
+      "count": 4,
+      "volume_m3": 0.04049874000000008,
+      "volumeCoverage": 4,
+      "bounds": [
+        [
+          -2.938114066089896,
+          -1.4294539567662208,
+          1.5
+        ],
+        [
+          -0.07003791166787177,
+          1.4386221976558038,
+          1.5500000000000007
+        ]
+      ]
+    },
+    {
+      "name": "Otros conjuntos STEP",
+      "count": 12,
+      "volume_m3": 0.2668205839243591,
+      "volumeCoverage": 12,
+      "bounds": [
+        [
+          -5.334631768022488,
+          -5.956968336705331,
+          14.766592675635211
+        ],
+        [
+          5.2648529604664525,
+          6.104189009919753,
+          21.864345162036944
+        ]
+      ]
+    }
+  ]
+}

@@ -150,7 +150,7 @@ def investment_comparison_html(comparison, currency):
     return re.sub(r'__(CURRENCY|BASE|ZERO|MAXIMUM|ROWS|MAX_TOTAL|MAX_RESERVE|TOTAL_TEXT|RESERVE_TEXT)__',lambda match:replacements[match.group(1)],template)
 
 
-def build_general_report(bundle,turbine,currency):
+def _build_general_report_document(bundle,turbine,currency):
     result=bundle['results']; monte=result['Monte Carlo']; configs=bundle['configs']
     charts=[]
     def chart(figure):
@@ -199,8 +199,13 @@ def build_general_report(bundle,turbine,currency):
         ':root{color:#19394b;font:14px/1.6 system-ui}body{margin:0;background:#f4f7f9}main{max-width:1350px;margin:auto;padding:24px}header{background:#19394b;color:white;border-radius:14px;padding:28px}header h1{margin:0 0 8px;font-size:28px}nav{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}nav a{background:white;border:1px solid #dce7eb;border-radius:8px;padding:8px 14px;color:#254b65;text-decoration:none}section{padding:24px;background:white;border:1px solid #dce7eb;border-radius:12px;margin-bottom:20px;scroll-margin-top:15px}h2{margin-top:0;color:#254b65}.table{overflow:auto;margin:15px 0}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:9px 11px;border-bottom:1px solid #e1e9ec;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{background:#f2f6f7}pre{white-space:pre-wrap;font-size:12px;background:#f5f8f9;padding:18px;border-radius:8px}li{margin:7px 0}@media(max-width:650px){main{padding:12px}section{padding:14px}header{padding:20px}header h1{font-size:23px}}</style></head><body><main><header><h1>Informe general de simulaciones</h1><div>'+html.escape(turbine)+' · '+currency+' · Base calendarizada: '+html.escape(_formatted(monte['base'],currency))+'</div><div>Partidas incluidas: '+str(monte['included'])+' · Fuera del cálculo: '+str(monte['excluded'])+' · Saldo informado fuera: '+html.escape(_formatted(monte['excluded_balance'],currency))+'</div></header><nav>'+nav+'</nav>'+body+'</main></body></html>')
 
 
+def build_general_report(bundle,turbine,currency):
+    from minimal_theme import minimal_html
+    return minimal_html(_build_general_report_document(bundle,turbine,currency),preserve_charts=True)
+
+
 @st.cache_data(show_spinner=False,max_entries=8)
-def _download_data(cash,configs,turbine,currency):
+def _download_data(cash,configs,turbine,currency,theme_revision=3):
     # Versioned by source: assumptions now use labelled tables in every export.
     return build_general_report(run_all(cash,configs),turbine,currency).encode('utf-8')
 

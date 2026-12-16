@@ -4,22 +4,22 @@ from pathlib import Path
 import streamlit as st
 
 CONTENTS = {
-    'estado_actual': ['Desarrollo y madurez tecnológica', 'Evidencias y validación del piloto', 'Inversión ejecutada y brechas técnicas'],
-    'opcion_analisis': ['Capital, cronograma y compras', 'Costos y seguimiento del proyecto', 'Evaluación de inversión · 10 y 80 kW'],
+    'estado_actual': ['Tecnología e inversión ejecutada · 10 kW', 'Hitos y control de costos · 10 kW', 'Inversión y socios · 10 kW'],
+    'opcion_analisis': ['Presupuesto, aportes y ejecución · 80 kW', 'Inversión, socios y rentabilidad · 80 kW', 'Simulación técnica · 80 kW'],
     'capital': ['Flujo de inversión y contingencia', 'Gantt y calendario de desembolsos', 'Simulaciones y despiece de compras'],
     'technical': ['Cronograma y dependencias', 'Avance, hitos y responsables', 'Evidencias de cierre'],
     'pmo': ['Presupuestos y aprobaciones', 'Conciliación de registros', 'Prioridades de control'],
     'valuation': ['Valor y rentabilidad · 10 kW', 'Aportes y participación de socios', 'Fabricación, resultados y caja'],
     'valuation80': ['Valor y rentabilidad · 80 kW', 'Aportes, socios y caja', 'Fabricación, activos y desarrollo'],
 }
-ACTIONS = {'estado_actual':'Abrir tecnología y piloto', 'opcion_analisis':'Abrir proyecto e inversión',
+ACTIONS = {'estado_actual':'Abrir tecnología y piloto', 'opcion_analisis':'Abrir proyecto 80 kW',
            'capital':'Abrir presupuesto y caja', 'technical':'Abrir hitos y avance',
            'pmo':'Abrir control de costos', 'valuation':'Abrir inversión 10 kW', 'valuation80':'Abrir inversión 80 kW'}
 
 
 def render_dashboard_primary_navigation(cards, selected, on_select, key_prefix,
     heading='Elige qué necesitas revisar',
-    description='Explora el desarrollo tecnológico o la planificación y evaluación de la inversión.',
+    description='Elige el proyecto de 10 kW o de 80 kW para consultar su desarrollo y evaluación.',
     variant='primary', card_values=None, card_tags=None):
     style=Path(__file__).with_name('assets').joinpath('navigation_cards.css').read_text()
     st.html('<style>'+style+'</style>')

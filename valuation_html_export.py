@@ -49,11 +49,14 @@ def export_dataframe(data=None, *args, **kwargs):
         frame=data if isinstance(data,pd.DataFrame) else pd.DataFrame(data)
         table=frame.rename(columns=labels).to_html(index=not kwargs.get('hide_index',False),border=0,na_rep='Sin informar',escape=True)
     with st.container(key='v80_export_table_'+str(next(sequence))):
-        _payload('table',table)
+        from minimal_theme import minimal_html
+        _payload('table',minimal_html(table))
         return st.dataframe(data,*args,**kwargs)
 
 
 def export_plotly_chart(figure_or_data,*args,**kwargs):
+    from minimal_theme import neutral_figure
+    figure_or_data=neutral_figure(figure_or_data)
     sequence=_SCOPE.get()
     if sequence is None:
         return st.plotly_chart(figure_or_data,*args,**kwargs)
@@ -75,7 +78,8 @@ def _export_assets():
            'market_study.css','analysis_option.css','capital_detail.css']
     css='\n'.join((ROOT/'assets'/name).read_text() for name in files)
     css=re.sub(r'\.st-key-option4_valuation(?![A-Za-z0-9_])','.st-key-option4_valuation80',css)
-    return css,get_plotlyjs()
+    from minimal_theme import neutral_css
+    return neutral_css(css),get_plotlyjs()
 
 
 def render_tab_download(model,tabs,currency,fx,year,render_id):

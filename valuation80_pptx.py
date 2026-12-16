@@ -1,4 +1,4 @@
-"""Ten-slide, editable executive export of the live SUB BLOQUE 5 model.
+"""Ten-slide, editable executive export of the live BLOQUE 2 · SUB BLOQUE 2 model.
 
 The Python backend is deliberately self-contained for the deployed Streamlit app.
 All monetary model inputs are USD; CLP conversion happens only at this boundary.
@@ -26,7 +26,7 @@ def build_valuation80_pptx(model, currency='USD', fx=980.):
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
     deck.core_properties.author = COMPANY
-    deck.core_properties.title = 'Caso de inversión · 80 kW · SUB BLOQUE 5'
+    deck.core_properties.title = 'Caso de inversión · 80 kW · BLOQUE 2 · SUB BLOQUE 2'
     s, a, e = model['scalars'], model['annual'], model['evaluation']
     p = e['projection']
     multiplier = fx if currency == 'CLP' else 1
@@ -110,7 +110,7 @@ def build_valuation80_pptx(model, currency='USD', fx=980.):
         return c
 
     sl = slide('Una lectura integral del caso de 80 kW',
-        'Evaluación, inversión y socios, resultados, caja e industrialización', 'SUB BLOQUE 5 · modelo exclusivo 80 kW')
+        'Evaluación, inversión y socios, resultados, caja e industrialización', 'BLOQUE 2 · SUB BLOQUE 2 · modelo exclusivo 80 kW')
     rect(sl, .5, 2.45, 8.15, 3.5, INK)
     text(sl, .8, 2.8, 7.4, .3, 'CASO DE INVERSIÓN', 12, '#C8C0B4', True)
     text(sl, .8, 3.35, 7.3, 1.2, 'Del valor económico\na la capacidad de ejecutar', 29, '#FFFFFF', True)

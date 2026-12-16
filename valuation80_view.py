@@ -541,7 +541,7 @@ def render_valuation80(refresh_nonce=0, *, show_header=True):
             st.link_button('Abrir modelo de 80 kW',SOURCE+'html')
             return
         s=model['scalars']
-        # This export belongs only to SUB BLOQUE 5 and uses its current model.
+        # This export belongs only to BLOQUE 2 · SUB BLOQUE 2 and uses its current model.
         # Keep it beside the shared floating refresh control in every tab.
         st.html('''<style>
         .st-key-option4_valuation80_pptx{position:fixed!important;
@@ -564,11 +564,11 @@ def render_valuation80(refresh_nonce=0, *, show_header=True):
                 file_name='Vertical_Axis_Wind_Turbine_Caso_80kW_'+currency_code()+'.pptx',
                 mime='application/vnd.openxmlformats-officedocument.presentationml.presentation',
                 key=PREFIX+'_pptx',icon=':material/download:',on_click='ignore',
-                help='Portada, índice, evaluación, inversión y socios, resultados, caja, fabricación, activos, desarrollo y controles. Datos actuales del SUB BLOQUE 5.')
+                help='Portada, índice, evaluación, inversión y socios, resultados, caja, fabricación, activos, desarrollo y controles. Datos actuales del BLOQUE 2 · SUB BLOQUE 2.')
         except Exception as exc:
-            st.warning('No se pudo preparar el PowerPoint del SUB BLOQUE 5: '+str(exc))
+            st.warning('No se pudo preparar el PowerPoint del BLOQUE 2 · SUB BLOQUE 2: '+str(exc))
         title = '<h2>Caso de Inversión · 80 kW</h2>' if show_header else ''
-        st.html('<header class="valuation-hero"><div><span>SUB BLOQUE 5 · TURBINA DE 80 kW</span>'+title+'<p>Modelo exclusivo: valorización, fabricación, desarrollo industrial, operación y caja.</p></div><div class="valuation-badges"><b>'+html.escape(model['scenario'])+'</b><b>Producción '+html.escape(model['production'])+'</b><b>Aporte: '+html.escape(model['status'])+'</b></div></header>')
+        st.html('<header class="valuation-hero"><div><span>BLOQUE 2 · SUB BLOQUE 2 · TURBINA DE 80 kW</span>'+title+'<p>Modelo exclusivo: valorización, fabricación, desarrollo industrial, operación y caja.</p></div><div class="valuation-badges"><b>'+html.escape(model['scenario'])+'</b><b>Producción '+html.escape(model['production'])+'</b><b>Aporte: '+html.escape(model['status'])+'</b></div></header>')
         with st.expander('Fuente, moneda y año de detalle'):
             st.caption(f'Fecha base DCF: {s["valuation_date"]} · Consulta: {model["fetched_at"]} · Hora de Santiago · Proyección {int(s["first_year"])}–{int(s["first_year"])+9}')
             st.caption(f'Fuente en USD nominales · Visualización {currency_code()} · TC de presentación {exchange_rate():,.2f} CLP/USD · TC interno del modelo {s["model_fx"]:,.2f} CLP/USD. La conversión se aplica una sola vez.')

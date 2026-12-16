@@ -51,8 +51,11 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+from minimal_theme import install_minimal_theme
+install_minimal_theme()
 st.html('<style>' + Path(__file__).with_name('assets').joinpath('professional_theme.css').read_text(encoding='utf-8') + '</style>')
-components.html(Path(__file__).with_name('assets').joinpath('initial_sidebar.html').read_text(encoding='utf-8'), height=0)
+with st.container(key='dashboard_sidebar_initializer'):
+    components.html(Path(__file__).with_name('assets').joinpath('initial_sidebar.html').read_text(encoding='utf-8'), height=0)
 
 CAT_COLOR_MAP = {
     "Desarrollo Tecnológico": "#7FA8A4",            # verde agua mate
@@ -26478,25 +26481,33 @@ def render_inputs_estado_actual_dashboard():
     def _set_estado_subblock(value: str):
         st.session_state[estado_subblock_key] = value
 
+    from analysis_option import PILOT_VIEWS, render_analysis_destination
+
     estado_subblocks = [
-        ("contexto", "Construcción del Activo Tecnológico (en ejecución)"),
-        ("financiero", "Materialización del Activo – Piloto 10 kW"),
+        ("contexto", "Desarrollo y validación · 10 kW"),
+        ("financiero", "Inversión ejecutada · 10 kW"),
     ]
+    estado_subblocks.extend((value, title) for value, _, title, _ in PILOT_VIEWS)
     if estado_subblock_key not in st.session_state:
         st.session_state[estado_subblock_key] = None
     estado_descriptions = {
-        "contexto": "Desarrollo de la tecnología, capacidades construidas y contexto técnico del proyecto.",
+        "contexto": "Desarrollo de la turbina de 10 kW, capacidades construidas y evidencia de validación del piloto.",
         "financiero": "Composición de la inversión ejecutada y del conocimiento incorporado en el piloto de 10 kW.",
     }
+    estado_descriptions.update({value: copy for value, _, _, copy in PILOT_VIEWS})
     render_dashboard_primary_navigation(
         [(value, f"SUB BLOQUE {index + 1}", title, estado_descriptions[value]) for index, (value, title) in enumerate(estado_subblocks)],
         st.session_state.get(estado_subblock_key), _set_estado_subblock, "inputs_estado_subnav",
-        heading="Ingeniería y Validación Tecnológica", description="Revisa el desarrollo, la evidencia y la inversión incorporada en el activo tecnológico.",
+        heading="Tecnología, piloto y validación", description="Consulta la tecnología del piloto, la inversión ejecutada, los hitos, los costos y la evaluación para socios.",
         variant="secondary",
     )
 
     st.markdown("---")
     selected_estado_subblock = st.session_state.get(estado_subblock_key)
+
+    if selected_estado_subblock in {item[0] for item in PILOT_VIEWS}:
+        render_analysis_destination(selected_estado_subblock, data_refresh_nonce)
+        return
 
     if selected_estado_subblock == "contexto":
         render_inputs_contexto_block()
@@ -27746,9 +27757,9 @@ st.button(
     args=(False,),
 )
 st.sidebar.radio(
-    "Moneda · Proyecto, capital y rentabilidad",
+    "Moneda · Evaluación de proyectos 10 y 80 kW",
     ["USD", "CLP"], horizontal=True, key="option4_currency",
-    help="Convierte los importes del Bloque 2 con el tipo de cambio CLP/USD indicado en este panel.",
+    help="Convierte los importes de las vistas de análisis de 10 y 80 kW con el tipo de cambio CLP/USD indicado en este panel.",
 )
 
 # =========================
@@ -31001,11 +31012,20 @@ def render_input_thousands_hint(value: float | int, prefix: str = ""):
 # =========================
 input_cards = [
     ("estado_actual", "01 · Tecnología, piloto y validación"),
-    ("opcion_analisis", "02 · Proyecto, capital y rentabilidad"),
+    ("opcion_analisis", "02 · Proyecto 80 kW · capital y rentabilidad"),
 ]
 BLOQUE3_ONLY_MODE = os.environ.get("BLOQUE3_ONLY") == "1"
 CAPEX10_BLOQUE3_ONLY_MODE = os.environ.get("CAPEX10_BLOQUE3_ONLY") == "1"
 FOCUSED_ACCESS_MODE = BLOQUE3_ONLY_MODE or CAPEX10_BLOQUE3_ONLY_MODE
+
+# Move an open 10 kW view into its new parent once, preserving the destination.
+if not FOCUSED_ACCESS_MODE and not st.session_state.get('capacity_navigation_v1'):
+    previous = st.session_state.get('option4_view')
+    if st.session_state.get('inputs_bloque_sel') == 'opcion_analisis' and previous in ('technical', 'pmo', 'valuation'):
+        st.session_state['inputs_bloque_sel'] = 'estado_actual'
+        st.session_state['inputs_estado_actual_subbloque_sel'] = previous
+        st.session_state['option4_view'] = None
+    st.session_state['capacity_navigation_v1'] = True
 
 # An open session may still point to one of the removed primary areas.
 if not FOCUSED_ACCESS_MODE and st.session_state.get('inputs_bloque_sel') not in (None,'estado_actual','opcion_analisis'):
@@ -31238,8 +31258,8 @@ if FOCUSED_ACCESS_MODE:
 else:
     render_dashboard_primary_navigation(
         [
-            ("estado_actual", "BLOQUE 1", "Tecnología, piloto y validación", "Revisa el desarrollo técnico, las evidencias del piloto, la inversión ejecutada y las brechas de madurez."),
-            ("opcion_analisis", "BLOQUE 2", "Proyecto, capital y rentabilidad", "Consulta presupuesto, caja, cronograma, compras y control de costos; evalúa inversión, socios y resultados de 10 y 80 kW."),
+            ("estado_actual", "BLOQUE 1", "Tecnología, piloto y validación", "Explora el desarrollo del piloto de 10 kW, la inversión ejecutada, los hitos, el control de costos y la evaluación de inversión y socios."),
+            ("opcion_analisis", "BLOQUE 2", "Proyecto 80 kW · capital y rentabilidad", "Planifica el capital, la ejecución y las compras del proyecto de 80 kW; evalúa su rentabilidad, socios y simulación técnica."),
         ],
         st.session_state.get("inputs_bloque_sel"), _set_inputs_bloque, "inputs_nav",
     )
@@ -31262,7 +31282,7 @@ if selected_input_block:
 input_block_copy = {
     "estado_actual": (
         "01 · Tecnología, piloto y validación",
-        "Aquí consolidaremos el diagnóstico base del proyecto: situación actual, hitos alcanzados, brechas técnicas y supuestos iniciales del modelo.",
+        "Desarrollo del proyecto de 10 kW: validación, inversión ejecutada, hitos, costos y evaluación para socios.",
     ),
     "escalamiento": (
         "02 · CAPEX y Ejecución",
@@ -31294,7 +31314,7 @@ if CAPEX10_BLOQUE3_ONLY_MODE:
             "EERR consolidado, flujos operacionales e indicadores de evaluación para el escalamiento comercial.",
         ),
     ]
-    focused_cards.append(("opcion_analisis", "BLOQUE 2", "Proyecto, capital y rentabilidad", "Consulta presupuesto, caja, cronograma, compras y control de costos; evalúa inversión, socios y resultados de 10 y 80 kW."))
+    focused_cards.append(("opcion_analisis", "BLOQUE 2", "Proyecto 80 kW · capital y rentabilidad", "Planifica el capital, la ejecución y las compras del proyecto de 80 kW; evalúa su rentabilidad, socios y simulación técnica."))
     render_dashboard_primary_navigation(
         focused_cards, st.session_state.get("focused_access_section"),
         _set_focused_access_section, "focused_access_section",

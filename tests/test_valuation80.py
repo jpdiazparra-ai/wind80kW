@@ -490,7 +490,7 @@ class UI80Tests(unittest.TestCase):
         scope_controls=[item for item in app.radio if item.label=='Alcance del análisis']
         self.assertEqual(len(scope_controls), 2)
         self.assertEqual(scope_controls[0].value, scope_controls[1].value)
-        self.assertTrue(any('#00509E' in item.proto.spec for item in app.get('plotly_chart')))
+        self.assertTrue(any('#454545' in item.proto.spec for item in app.get('plotly_chart')))
         self.assertFalse(any(item.label=='Valores publicados de 00 · economía unitaria' for item in app.expander))
         self.assertGreaterEqual(len(app.get('plotly_chart')),9)
         text=' '.join(element.proto.body for element in app.get('html'))

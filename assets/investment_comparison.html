@@ -34,6 +34,11 @@
 #investment-comparison [hidden]{display:none!important}
 @media(max-width:650px){#investment-comparison{padding:16px}#investment-comparison h3{font-size:18px}#investment-comparison .ric-heading{gap:12px}#investment-comparison .ric-row-head{align-items:flex-start;flex-wrap:wrap;gap:6px}#investment-comparison .ric-amount{margin-left:auto}#investment-comparison .ric-amount strong{font-size:18px}#investment-comparison .ric-note{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#investment-comparison .ric-track span{transition:none}}
+</style><style data-preserve-colors>
+#investment-comparison .ric-base,#investment-comparison .ric-base-key i{background:#d4e0e7}
+#investment-comparison .ric-reserve{background:linear-gradient(90deg,#38978e,#1f716c)}
+#investment-comparison .ric-row:hover .ric-reserve{background:linear-gradient(90deg,#2b887f,#185a57)}
+#investment-comparison .ric-key-reserve{background:#26837b}
 </style>
 <figure id="investment-comparison" data-mode="total" aria-label="Inversión total según cada análisis">
 <div class="ric-heading"><div><div class="ric-kicker">Comparación de inversión · __CURRENCY__</div><h3>Inversión total según cada análisis</h3><p class="ric-reference">Base calendarizada: <b>__BASE__</b></p></div><div class="ric-controls" role="group" aria-label="Vista de la comparación"><button type="button" data-view="total" aria-pressed="true">Inversión total</button><button type="button" data-view="reserve" aria-pressed="false">Solo reserva</button></div></div>

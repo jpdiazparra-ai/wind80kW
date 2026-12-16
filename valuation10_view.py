@@ -476,7 +476,7 @@ def _render_valuation10(refresh_nonce=0):
             st.link_button('Abrir modelo de 10 kW',SOURCE+'html')
             return
         s=model['scalars']
-        st.html('<header class="valuation-hero"><div><span>SUB BLOQUE 4 · TURBINA DE 10 kW</span><h2>Caso de Inversión · 10 kW</h2><p>Modelo exclusivo: valorización, fabricación, desarrollo industrial, operación y caja.</p></div><div class="valuation-badges"><b>'+html.escape(model['scenario'])+'</b><b>Producción '+html.escape(model['production'])+'</b><b>Aporte: '+html.escape(model['status'])+'</b></div></header>')
+        st.html('<header class="valuation-hero"><div><span>BLOQUE 1 · SUB BLOQUE 5 · TURBINA DE 10 kW</span><h2>Caso de Inversión · 10 kW</h2><p>Modelo exclusivo: valorización, fabricación, desarrollo industrial, operación y caja.</p></div><div class="valuation-badges"><b>'+html.escape(model['scenario'])+'</b><b>Producción '+html.escape(model['production'])+'</b><b>Aporte: '+html.escape(model['status'])+'</b></div></header>')
         with st.expander('Fuente, moneda y año de detalle'):
             st.caption(f'Fecha base DCF: {s["valuation_date"]} · Consulta: {model["fetched_at"]} · Hora de Santiago · Proyección {int(s["first_year"])}–{int(s["first_year"])+9}')
             st.caption(f'Fuente en USD nominales · Visualización {currency_code()} · TC de presentación {exchange_rate():,.2f} CLP/USD · TC interno del modelo {s["model_fx"]:,.2f} CLP/USD. La conversión se aplica una sola vez.')

@@ -1,5 +1,6 @@
 """Four shared funding analyses, isolated from the current calendar's settings."""
 from pathlib import Path
+from minimal_theme import preserve_chart_colors
 import streamlit as st
 from capital_risk import PRESETS
 from project_sources import project_label,project_suffix
@@ -35,6 +36,7 @@ def monte_snapshot(cash,capacity_kw=80):
                 result=result,currency=currency_code(),preset=preset)
 
 
+@preserve_chart_colors()
 def render_project_simulations(cash,capacity_kw=80):
     scope=risk_scope(capacity_kw)
     suffix=project_suffix(capacity_kw)

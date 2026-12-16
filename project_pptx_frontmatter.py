@@ -32,7 +32,7 @@ def draw_cover(r):
     text(r,275,486,'INYECCIÓN DE RECURSOS',7.5,MASTHEAD_MUTED,True)
     text(r,275,502,'5 aportes de capital',12,PAPER,True)
     text(r,39,554,'INFORME TÉCNICO DE INVERSIÓN',7.5,MASTHEAD_MUTED)
-    right=516;text(r,right,41,'ACTIVO TECNOLÓGICO · MODELO IFC',8,ACCENT,True)
+    right=516;text(r,right,41,'ACTIVO TECNOLÓGICO · MODELO CAD',8,ACCENT,True)
     assembled=[v for v in r.views if v['kind']=='assembled']
     heading=['Dos diseños.','Una estrategia de inversión.'] if len(assembled)>1 else ['Del diseño','al plan de ejecución.']
     for i,line in enumerate(heading):text(r,right,64+i*25,line,19,INK,True)
@@ -51,7 +51,7 @@ def draw_cover(r):
         text(r,right+20,310,info['capacity_label'],24,ACCENT,True)
     box(r,right,486,r.w-right-27,1,LINE)
     text(r,right,501,'BASE DOCUMENTAL',7.5,MUTED,True)
-    text(r,right,518,'IFC · Gantt · Flujo de caja · Compras',8.5,INK)
+    text(r,right,518,'CAD · Gantt · Flujo de caja · Compras',8.5,INK)
     text(r,right,550,'EMISIÓN  '+info['generated'][:10],7.5,MUTED)
     r.right(r.w-27,20,f'01 / {r.total_pages}',8,MUTED)
 
@@ -67,7 +67,7 @@ def draw_index(r,source_titles):
     model_entries=[(0,r.view_title(v),'model',0) for v in r.views]
     entries[3:3]=model_entries
     entries=[(i+1,title,kind,original) for i,(_,title,kind,original) in enumerate(entries)]
-    groups=[('Contexto y objetivos',[]),('Diseño y tecnología IFC',[]),('Capital y ejecución',[]),
+    groups=[('Contexto y objetivos',[]),('Diseño y tecnología CAD',[]),('Capital y ejecución',[]),
         ('Riesgo y escenarios',[]),('Compras y proveedores',[]),('Supuestos y controles',[])]
     for entry in entries:
         page,title,kind,original=entry

@@ -248,14 +248,14 @@ class PowerPointReport(Report):
         yy=self.h-180
         for title,body in groups:
             self.text(x,yy,title,9,INK,True);self.para(x,yy-12,w,body,9,MUTED);yy-=67
-        self.text(x,yy,str(len(view['layers']))+' CONJUNTOS IFC',10,INK,True)
+        self.text(x,yy,str(len(view['layers']))+' CONJUNTOS CAD',10,INK,True)
         self.text(x,yy-19,f'{sum(l["count"] for l in view["layers"]):,} elementos representados'.replace(',','.'),9,MUTED)
-        self.para(32,66,self.w-64,'Modelo de referencia: '+view.get('source','Ensamble IFC')+'. Las siguientes dos láminas aíslan los conjuntos de este mismo diseño para facilitar su identificación.',8,MUTED)
+        self.para(32,66,self.w-64,'Modelo de referencia: '+view.get('source','Ensamble CAD')+'. Las siguientes dos láminas aíslan los conjuntos de este mismo diseño para facilitar su identificación.',8,MUTED)
         self.end()
     def parts_page(self,view):
         overview=view['kind']=='exploded'
         self.page(self.view_title(view),
-            'Despiece por conjuntos · vistas aisladas del IFC original · cada panel se reencuadra para mostrar el detalle')
+            'Despiece por conjuntos · vistas aisladas del CAD original · cada panel se reencuadra para mostrar el detalle')
         columns=3 if overview else 2
         gap=16;cw=(self.w-64-gap*(columns-1))/columns
         rowheight=194 if overview else 382
@@ -265,7 +265,7 @@ class PowerPointReport(Report):
             self.rect(x,self.h-top-3,cw,2,layer['color'])
             self.text(x+2,self.h-top-18,f'{number:02d}  '+layer['name'],8.5,INK,True)
             self.picture(panel['raw'],x,top+24,cw,141 if overview else 304)
-            self.text(x+2,self.h-top-(181 if overview else 352),f'{layer["count"]:,} elementos IFC'.replace(',','.'),7,MUTED)
+            self.text(x+2,self.h-top-(181 if overview else 352),f'{layer["count"]:,} componentes CAD'.replace(',','.'),7,MUTED)
         self.para(32,62,self.w-64,'Vistas independientes a distinta escala de encuadre. Se conserva la geometría original; la disposición de los paneles no representa distancias ni una secuencia de desmontaje.',8,MUTED)
         self.end()
     def finish(self):

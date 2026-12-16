@@ -78,3 +78,15 @@ python3.11 -m venv .ifc-build
 .ifc-build/bin/python -m pip install -r tools/requirements-ifc.txt
 .ifc-build/bin/python tools/convert_project_ifc.py /ruta/al/ensamble.IFC --output data/project_turbine.json.gz
 ```
+
+### Activo tecnológico de 80 kW · STEP
+
+El visor utiliza por defecto `data/project_turbine_80_step.json.gz`, convertido del STEP AP214 entregado, y conserva el IFC anterior como respaldo. El archivo original no se necesita en ejecución. Para reconstruir el activo, instala `tools/requirements-step.txt` en un entorno opcional y ejecuta `python tools/convert_project_step.py ARCHIVO.STEP --output data/project_turbine_80_step.json.gz`.
+
+Las dimensiones proceden de envolventes BRep en metros; el volumen se calcula sobre sólidos cerrados con BRep válido, contando cada ocurrencia del ensamble. Se informa la cobertura y no se infiere volumen a partir de una caja. El STEP no declara masas ni densidades: el visor admite densidades asumidas por conjunto, sin valores iniciales, para estimar masa en kg. La suma puede ser parcial y no representa un peso certificado. El CSV conserva el alcance seleccionado, las unidades y el origen de la estimación.
+
+### Paleta minimalista compartida
+
+`minimal_theme.py` y `assets/minimal_theme.js` aplican grises, plomo y negro a la interfaz, tablas y gráficos de las pestañas, incluidas vistas HTML anidadas. Los adaptadores de presentación conservan los importes, etiquetas, fechas e identificadores originales. Las barras de gasto programado (`flow-data`) y las del Gantt (`gantt-data`) conservan su paleta por categoría dentro de sus gráficos; el resto de sus controles y tablas usa tonos neutros. Las fotografías y los materiales originales de los modelos CAD conservan su apariencia de origen.
+
+En los informes HTML completos, cada sección se prepara con su tema antes de empaquetarla. Los gráficos de simulaciones conservan sus colores originales, mientras su cabecera, controles y tablas usan la paleta minimalista. El detalle por categoría conserva los indicadores de color de origen y el resaltado rojo claro; su título sigue la categoría seleccionada. Estas excepciones se declaran con atributos de presentación y no alteran importes ni supuestos.
